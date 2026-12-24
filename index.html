@@ -93,7 +93,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
   <div id="cfgServer">
     <h4 style="margin-top:0">구글 시트 연결</h4>
     <p>연결하면 폰과 PC에서 같은 목록을 봅니다. 연결하지 않아도 이 기기 안에서는 쓸 수 있습니다.</p>
-    <label for="cU">웹 앱 주소</label><input type="url" id="cU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="cU">웹 앱 주소 (또는 연결 링크)</label><input type="url" id="cU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <label for="cT">비밀키</label><input type="password" id="cT" autocomplete="off">
     <div class="row" style="margin-top:10px"><button class="btn" id="cOk">연결</button><button class="btn sub" id="cLink">다른 기기 연결 링크 복사</button></div>
     <p id="cMsg" style="margin-top:8px" role="status"></p>
@@ -102,6 +102,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
   <p id="bkInfo"></p>
   <div class="row"><button class="btn" id="bkSave">백업 파일 저장</button><button class="btn sub" id="bkLoad">백업에서 복원</button></div>
   <input type="file" id="bkFile" accept=".html,.json,text/html,application/json" hidden>
+  <p style="margin:18px 0 0">버전 0.1.1</p>
   <div class="end"><button class="btn sub" data-close>닫기</button></div>
 </dialog>
 
@@ -298,15 +299,18 @@ function rowOf(i) {
   const more = el('button', 'ib', '⋯'); more.setAttribute('aria-label', '수정: ' + name); more.onclick = () => openEdit(i.id);
   li.append(ck, body, more); return li;
 }
-let tt = 0;
+let tt = 0, fresh = false;
 function toast(msg, act, fn) {
   const t = $('toast'); t.replaceChildren(el('span', '', msg));
   if (act) { const b = el('button', '', act); b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } else t.append(el('span', '', ' '));
-  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, act ? 6000 : 2500);
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, act ? 6000 : 5000);
 }
 function drawNotice(n) {
   const box = $('notice'); box.replaceChildren();
   if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.'); box.append(d); return; }
+  if (fresh) {
+    const d = el('div', 'note', '새 버전이 준비됐습니다. '), b = el('button', 'btn', '새로고침'); b.onclick = () => location.reload(); d.append(b); box.append(d);
+  }
   const lastBk = Number(ls.get('lastBackup')) || 0, first = Math.min(...live().map(i => i.created));
   if (n && Date.now() - Math.max(lastBk, first) > 7 * DAY && Number(ls.get('bkLater') || 0) < Date.now()) {
     const d = el('div', 'note', lastBk ? '마지막 백업 후 7일이 지났습니다.' : '아직 백업한 적이 없습니다.'), r = el('div', 'row');
@@ -336,6 +340,8 @@ $('cfgBtn').onclick = () => {
 };
 async function connect(url, token) {
   url = url.trim(); token = token.trim();
+  const m = [url, token].map(x => x.match(/#c=([\w+/=]+)/)).find(Boolean); // 연결 링크를 그대로 붙여넣은 경우
+  if (m) try { [url, token] = JSON.parse(atob(m[1])).map(String); $('cU').value = url; $('cT').value = token; } catch {}
   if (!okApi(url)) return '주소는 https://script.google.com/macros/s/…/exec 모양이어야 합니다.';
   if (!token) return '비밀키를 넣어 주세요.';
   if (url !== conf.url) { // 다른 서버: 이 기기의 목록을 모두 올린다
@@ -417,12 +423,15 @@ const PRISTINE = document.documentElement.outerHTML; // 화면을 그리기 전 
       toast(await connect(String(c[0]), String(c[1])) || '연결했습니다');
   }
   const sp = new URLSearchParams(location.search);
-  if (sp.has('share')) {
+  if (['title', 'text', 'url'].some(k => sp.has(k))) {
     history.replaceState(null, '', location.pathname);
     const url = sp.get('url') || '', text = sp.get('text') || '';
     toast(await add(url && !text.includes(url) ? text + ' ' + url : text, sp.get('title') || '', '폰 공유') || '저장할 내용이 없습니다');
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = true; draw(); });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   sync();
   setInterval(() => { if (!document.hidden) sync(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
