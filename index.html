@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>안본것</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151816" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f5;--card:#fff;--ink:#1b211d;--mute:#5d6760;--line:#dde2dd;--acc:#17694a;--on:#fff;--soft:#e2efe8;--bad:#a8321f}
+@media (prefers-color-scheme:dark){:root{--bg:#151816;--card:#1e2320;--ink:#e9eeea;--mute:#a0aba4;--line:#333a35;--acc:#6fcfa3;--on:#0d1f16;--soft:#21382d;--bad:#ff9c8a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;min-height:44px}
+h1{font-size:22px;margin:0;flex:1}
+.sync{font-size:13px;color:var(--mute);text-align:right}
+.sync.bad{color:var(--bad)}
+.ib{min-width:44px;min-height:44px;border-radius:10px;font-size:20px;color:var(--mute)}
+.add{display:flex;gap:8px;margin-top:6px}
+input[type=text],input[type=search],input[type=url],input[type=password],textarea{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.btn{background:var(--acc);color:var(--on);border-radius:10px;padding:0 16px;min-height:44px;font-weight:600;white-space:nowrap}
+.btn.sub{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:none;color:var(--bad);border:1px solid var(--line)}
+.seg{display:flex;gap:4px;margin-top:10px}
+.seg button{flex:1;min-height:42px;border-radius:10px;color:var(--mute);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--acc)}
+.tags{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 12px;min-height:36px;white-space:nowrap;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.note .row{margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+h2{font-size:14px;color:var(--mute);margin:20px 0 6px;font-weight:600}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.ck{flex:none;width:48px;min-height:52px;display:grid;place-items:center}
+.ck i{width:24px;height:24px;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:16px;line-height:1;color:var(--on)}
+.ck[aria-checked=true] i{background:var(--acc);border-color:var(--acc)}
+.body{flex:1;min-width:0;padding:12px 0}
+.t{color:inherit;text-decoration:none;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+a.t:hover{text-decoration:underline}
+li.done .t{color:var(--mute);font-weight:400}
+.m{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.n{font-size:14px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m b{color:var(--acc);font-weight:500}
+.empty{text-align:center;color:var(--mute);padding:56px 12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;z-index:9;min-height:48px}
+#toast button{min-height:40px;padding:0 10px;font-weight:700;text-decoration:underline}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:88vh;padding:18px;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 12px;font-size:19px}
+dialog h4{margin:22px 0 4px;font-size:16px}
+dialog p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+label{display:block;font-size:14px;margin:10px 0 4px}
+.end{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.end .bad{margin-right:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top"><h1>안본것</h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
+  <form class="add" id="addForm"><input type="text" id="addIn" placeholder="링크나 메모 붙여넣기 #태그" aria-label="링크나 메모" autocomplete="off"><button class="btn">저장</button></form>
+  <div class="seg" id="seg"></div>
+  <div class="tags" id="tags"></div>
+</header>
+<div id="notice"></div>
+<input type="search" id="q" placeholder="검색" aria-label="검색" style="margin-top:12px">
+<main id="list"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="edit"><h3>수정</h3>
+  <label for="eT">제목</label><input type="text" id="eT">
+  <label for="eU">주소</label><input type="url" id="eU" readonly>
+  <label for="eG">태그 (쉼표로 구분)</label><input type="text" id="eG" autocomplete="off">
+  <label for="eN">메모</label><textarea id="eN" rows="3"></textarea>
+  <div class="end"><button class="btn bad" id="eDel">삭제</button><button class="btn sub" data-close>취소</button><button class="btn" id="eOk">저장</button></div>
+</dialog>
+
+<dialog id="cfg"><h3>설정</h3>
+  <div id="cfgServer">
+    <h4 style="margin-top:0">구글 시트 연결</h4>
+    <p>연결하면 폰과 PC에서 같은 목록을 봅니다. 연결하지 않아도 이 기기 안에서는 쓸 수 있습니다.</p>
+    <label for="cU">웹 앱 주소</label><input type="url" id="cU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="cT">비밀키</label><input type="password" id="cT" autocomplete="off">
+    <div class="row" style="margin-top:10px"><button class="btn" id="cOk">연결</button><button class="btn sub" id="cLink">다른 기기 연결 링크 복사</button></div>
+    <p id="cMsg" style="margin-top:8px" role="status"></p>
+  </div>
+  <h4>백업</h4>
+  <p id="bkInfo"></p>
+  <div class="row"><button class="btn" id="bkSave">백업 파일 저장</button><button class="btn sub" id="bkLoad">백업에서 복원</button></div>
+  <input type="file" id="bkFile" accept=".html,.json,text/html,application/json" hidden>
+  <div class="end"><button class="btn sub" data-close>닫기</button></div>
+</dialog>
+
+<script type="application/json" id="backup"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const DAY = 864e5;
+
+/* ---------- 저장소: 웹앱은 IndexedDB, 백업 파일은 localStorage ---------- */
+const BK = (() => { try { return JSON.parse($('backup').textContent || 'null'); } catch { return null; } })();
+const mem = {};
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { mem[k] = v; return false; } }
+};
+let db = null, items = new Map();
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function openDb() {
+  const r = indexedDB.open('anbon', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath: 'id'});
+  db = await req(r);
+}
+async function loadAll() {
+  if (BK) {
+    items = new Map(BK.items.map(i => [i.id, i]));
+    try { for (const i of JSON.parse(ls.get('bk:' + BK.id) || '[]')) items.set(i.id, i); } catch {}
+    return;
+  }
+  const all = await req(db.transaction('items').objectStore('items').getAll());
+  items = new Map(all.map(i => [i.id, i]));
+}
+async function put(list) {
+  for (const i of list) items.set(i.id, i);
+  if (BK) { ls.set('bk:' + BK.id, JSON.stringify([...items.values()].filter(i => i.dirty))); return; }
+  const tx = db.transaction('items', 'readwrite');
+  for (const i of list) tx.objectStore('items').put(i);
+  await new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error); });
+  bc && bc.postMessage(1);
+}
+const bc = !BK && 'BroadcastChannel' in self ? new BroadcastChannel('anbon') : null;
+if (bc) bc.onmessage = async () => { await loadAll(); draw(); };
+
+/* ---------- 링크 해석 (크롬 확장 common.js 와 같은 규칙) ---------- */
+function normUrl(s) {
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/.test(u.protocol)) return '';
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_\w+|fbclid|gclid|igsh|igshid)$/i.test(k)) u.searchParams.delete(k);
+    if (/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) u.searchParams.delete('si');
+    if (/^#?(:~:.*)?$/.test(u.hash)) u.hash = '';
+    return u.href;
+  } catch { return ''; }
+}
+async function idOf(url) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url));
+  return 'u' + [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const newId = () => 'n' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+const cleanTags = a => [...new Set(a.map(x => String(x).trim().replace(/^#+/, '').replace(/[\s,]+/g, '_').slice(0, 30)).filter(Boolean))].slice(0, 20);
+function parse(text, title) {
+  text = (text || '').trim();
+  const m = text.match(/https?:\/\/[^\s<>"']+/i);
+  const url = m ? normUrl(m[0]) : '';
+  let rest = url ? text.replace(m[0], ' ') : text;
+  const tags = cleanTags([...rest.matchAll(/(^|\s)#([^\s#]+)/g)].map(x => x[2]));
+  rest = rest.replace(/(^|\s)#[^\s#]+/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  title = (title || '').trim();
+  if (/^https?:\/\/\S+$/i.test(title)) title = '';
+  if (!title) { title = rest.split('\n')[0].slice(0, 300); rest = rest.length > title.length ? rest : ''; }
+  if (rest === title) rest = '';
+  return {url, title, tags, note: rest};
+}
+async function add(text, title, source) {
+  const p = parse(text, title);
+  if (!p.url && !p.title) return null;
+  const now = Date.now(), id = p.url ? await idOf(p.url) : newId(), old = items.get(id);
+  const keep = old && !old.deleted ? old : null;
+  const i = {id, url: p.url, title: p.title || keep?.title || '', note: p.note || keep?.note || '', tags: cleanTags([...(keep?.tags || []), ...p.tags]),
+    source, created: now, updated: Math.max(now, (old?.updated || 0) + 1), read: false, readAt: 0, share: 'me', deleted: false, add: true, dirty: true};
+  await put([i]); draw(); soon();
+  return keep ? '이미 있던 링크를 맨 위로 올렸습니다' : '저장했습니다';
+}
+async function change(id, patch) {
+  const o = items.get(id); if (!o) return;
+  await put([{...o, ...patch, updated: Math.max(Date.now(), o.updated + 1), dirty: true}]);
+  draw(); soon();
+}
+
+/* ---------- 구글 시트 동기화 ---------- */
+let conf = {}, syncing = false, again = false, timer = 0, lastErr = '';
+try { conf = BK ? {} : JSON.parse(ls.get('conf') || '{}'); } catch {}
+const saveConf = () => ls.set('conf', JSON.stringify(conf));
+const okApi = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+const soon = (ms = 1200) => { clearTimeout(timer); timer = setTimeout(sync, ms); };
+async function sync() {
+  if (BK || !conf.url) return drawSync();
+  if (syncing) { again = true; return; }
+  syncing = true; drawSync();
+  try {
+    let more = true;
+    while (more) {
+      const sent = [...items.values()].filter(i => i.dirty).slice(0, 200);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
+      const target = conf.url;
+      let r;
+      try {
+        r = await fetch(target, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: ctl.signal,
+          body: JSON.stringify({token: conf.token, epoch: conf.epoch, since: conf.rev || 0, items: sent.map(({dirty, rev, ...i}) => i)})}).then(x => x.json());
+      } finally { clearTimeout(t); }
+      if (!r.ok) throw Object.assign(new Error(r.error), {auth: r.error === 'auth'});
+      if (conf.url !== target) break;
+      const reset = conf.epoch && conf.epoch !== r.epoch; // 시트를 새로 만든 경우: 기기 사본으로 다시 채운다
+      const up = new Map();
+      for (const s of sent) {
+        const cur = items.get(s.id);
+        if (cur && cur.updated === s.updated) { const {dirty, add, ...rest} = cur; up.set(s.id, rest); }
+      }
+      if (reset) for (const i of items.values()) if (!sent.some(s => s.id === i.id)) up.set(i.id, {...i, dirty: true});
+      for (const n of r.items) {
+        const cur = up.get(n.id) || items.get(n.id);
+        if (!cur || !cur.dirty || n.updated > cur.updated) up.set(n.id, n);
+      }
+      if (up.size) await put([...up.values()]);
+      Object.assign(conf, {epoch: r.epoch, rev: r.rev, at: Date.now()}); saveConf();
+      more = [...items.values()].some(i => i.dirty);
+    }
+    lastErr = '';
+  } catch (e) {
+    lastErr = e.auth ? '비밀키가 맞지 않음' : !navigator.onLine ? '오프라인' : '연결 안 됨';
+  }
+  syncing = false; draw();
+  if (again) { again = false; soon(300); }
+}
+function drawSync() {
+  const n = [...items.values()].filter(i => i.dirty).length, s = $('sync');
+  s.className = 'sync' + (lastErr && lastErr !== '오프라인' ? ' bad' : '');
+  s.textContent = BK ? '백업 ' + fmt(BK.at) + (n ? ` · 변경 ${n}` : '') : !conf.url ? '이 기기에만 저장' : syncing ? '맞추는 중…'
+    : lastErr ? lastErr + (n ? ` · 대기 ${n}` : '') : n ? `대기 ${n}` : conf.at ? '맞춤 ' + new Date(conf.at).toTimeString().slice(0, 5) : '';
+}
+
+/* ---------- 화면 ---------- */
+const ui = {view: 'todo', tag: '', q: ''};
+const fmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const host = u => { try { return new URL(u).hostname.replace(/^www\.|^m\./, ''); } catch { return ''; } };
+const live = () => [...items.values()].filter(i => !i.deleted);
+function bucket(t) {
+  const d0 = new Date().setHours(0, 0, 0, 0);
+  return t >= d0 ? '오늘' : t >= d0 - DAY ? '어제' : t >= d0 - 6 * DAY ? '최근 7일' : t >= d0 - 29 * DAY ? '최근 30일' : '그 이전';
+}
+function draw() {
+  drawSync();
+  const all = live(), todo = all.filter(i => !i.read);
+  $('seg').replaceChildren(...[['todo', `안 본 것 ${todo.length}`], ['done', `본 것 ${all.length - todo.length}`], ['all', '전체']].map(([k, t]) => {
+    const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', ui.view === k); b.onclick = () => { ui.view = k; draw(); }; return b;
+  }));
+  const base = ui.view === 'all' ? all : ui.view === 'done' ? all.filter(i => i.read) : todo;
+  const count = {};
+  for (const i of base) for (const t of i.tags) count[t] = (count[t] || 0) + 1;
+  if (ui.tag && !count[ui.tag]) ui.tag = '';
+  const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
+  $('tags').hidden = !names.length;
+  $('tags').replaceChildren(...names.map(t => {
+    const b = el('button', 'chip', `#${t} ${count[t]}`); b.setAttribute('aria-pressed', ui.tag === t); b.onclick = () => { ui.tag = ui.tag === t ? '' : t; draw(); }; return b;
+  }));
+  const q = ui.q.trim().toLowerCase(), key = ui.view === 'done' ? 'readAt' : 'created';
+  const show = base.filter(i => (!ui.tag || i.tags.includes(ui.tag)) && (!q || [i.title, i.url, i.note, ...i.tags].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => b[key] - a[key]);
+  const frag = document.createDocumentFragment(); let last = '', ul;
+  for (const i of show) {
+    const g = bucket(i[key]);
+    if (g !== last) { last = g; ul = el('ul'); frag.append(el('h2', '', g), ul); }
+    ul.append(rowOf(i));
+  }
+  if (!show.length) frag.append(el('p', 'empty', q || ui.tag ? '맞는 항목이 없습니다.' : ui.view === 'done' ? '아직 본 것이 없습니다.' : all.length ? '다 봤습니다.' : '위 칸에 링크를 붙여넣어 시작하세요.'));
+  $('list').replaceChildren(frag);
+  drawNotice(all.length);
+}
+function rowOf(i) {
+  const li = el('li', i.read ? 'done' : ''), ck = el('button', 'ck'), box = el('i', '', i.read ? '✓' : '');
+  const name = i.title || host(i.url) || '제목 없음';
+  ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', i.read); ck.setAttribute('aria-label', '봤음: ' + name); ck.append(box);
+  ck.onclick = async () => {
+    const was = {read: i.read, readAt: i.readAt};
+    await change(i.id, {read: !i.read, readAt: i.read ? 0 : Date.now()});
+    if (!was.read) toast('본 것으로 옮겼습니다', '되돌리기', () => change(i.id, was));
+  };
+  const body = el('div', 'body'), t = el(i.url ? 'a' : 'div', 't', name);
+  if (i.url) { t.href = i.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
+  const m = el('div', 'm', [host(i.url) || '메모', fmt(i.created), i.source].filter(Boolean).join(' · '));
+  for (const g of i.tags) m.append(' ', el('b', '', '#' + g));
+  body.append(t, m); if (i.note) body.append(el('div', 'n', i.note));
+  const more = el('button', 'ib', '⋯'); more.setAttribute('aria-label', '수정: ' + name); more.onclick = () => openEdit(i.id);
+  li.append(ck, body, more); return li;
+}
+let tt = 0;
+function toast(msg, act, fn) {
+  const t = $('toast'); t.replaceChildren(el('span', '', msg));
+  if (act) { const b = el('button', '', act); b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } else t.append(el('span', '', ' '));
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, act ? 6000 : 2500);
+}
+function drawNotice(n) {
+  const box = $('notice'); box.replaceChildren();
+  if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.'); box.append(d); return; }
+  const lastBk = Number(ls.get('lastBackup')) || 0, first = Math.min(...live().map(i => i.created));
+  if (n && Date.now() - Math.max(lastBk, first) > 7 * DAY && Number(ls.get('bkLater') || 0) < Date.now()) {
+    const d = el('div', 'note', lastBk ? '마지막 백업 후 7일이 지났습니다.' : '아직 백업한 적이 없습니다.'), r = el('div', 'row');
+    const a = el('button', 'btn', '지금 백업'), b = el('button', 'btn sub', '내일 알림');
+    a.onclick = backup; b.onclick = () => { ls.set('bkLater', Date.now() + DAY); draw(); };
+    r.append(a, b); d.append(r); box.append(d);
+  }
+}
+
+/* ---------- 수정·설정 ---------- */
+let editing = '';
+function openEdit(id) {
+  const i = items.get(id); editing = id;
+  $('eT').value = i.title; $('eU').value = i.url; $('eG').value = i.tags.join(', '); $('eN').value = i.note;
+  $('eU').hidden = !i.url; $('edit').querySelector('[for=eU]').hidden = !i.url;
+  $('edit').showModal();
+}
+$('eOk').onclick = async () => { $('edit').close(); await change(editing, {title: $('eT').value.trim().slice(0, 500), tags: cleanTags($('eG').value.split(/[,#]/)), note: $('eN').value.trim().slice(0, 5000)}); };
+$('eDel').onclick = async () => { const id = editing; $('edit').close(); await change(id, {deleted: true}); toast('삭제했습니다', '되돌리기', () => change(id, {deleted: false})); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('cfgBtn').onclick = () => {
+  $('cfgServer').hidden = !!BK; $('cU').value = conf.url || ''; $('cT').value = conf.token || ''; $('cMsg').textContent = '';
+  const l = Number(ls.get('lastBackup')) || 0;
+  $('bkInfo').textContent = (BK ? '' : l ? `마지막 백업: ${new Date(l).toLocaleString('ko-KR')}. ` : '아직 백업한 적이 없습니다. ') + '백업 파일(HTML)은 인터넷 없이 브라우저로 열어 볼 수 있습니다. 비밀키는 들어가지 않습니다.';
+  $('bkLoad').hidden = !!BK;
+  $('cfg').showModal();
+};
+async function connect(url, token) {
+  url = url.trim(); token = token.trim();
+  if (!okApi(url)) return '주소는 https://script.google.com/macros/s/…/exec 모양이어야 합니다.';
+  if (!token) return '비밀키를 넣어 주세요.';
+  if (url !== conf.url) { // 다른 서버: 이 기기의 목록을 모두 올린다
+    conf = {url, token};
+    await put([...items.values()].map(i => ({...i, dirty: true})));
+  } else conf.token = token;
+  saveConf(); lastErr = '';
+  navigator.storage?.persist?.();
+  while (syncing) await new Promise(r => setTimeout(r, 200));
+  await sync();
+  return lastErr ? '연결하지 못했습니다: ' + lastErr : '';
+}
+$('cOk').onclick = async () => {
+  $('cOk').disabled = true; $('cMsg').textContent = '확인하는 중…';
+  $('cMsg').textContent = await connect($('cU').value, $('cT').value) || '연결했습니다.';
+  $('cOk').disabled = false;
+};
+$('cLink').onclick = async () => {
+  if (!conf.url) { $('cMsg').textContent = '먼저 연결해 주세요.'; return; }
+  const link = location.origin + location.pathname + '#c=' + btoa(JSON.stringify([conf.url, conf.token]));
+  try { await navigator.clipboard.writeText(link); $('cMsg').textContent = '복사했습니다. 비밀키가 들어 있으니 본인에게만 보내세요.'; }
+  catch { $('cMsg').textContent = '복사하지 못했습니다.'; }
+};
+$('sync').onclick = () => BK ? 0 : conf.url ? sync() : $('cfgBtn').click();
+
+/* ---------- 백업·복원 ---------- */
+const plain = () => [...items.values()].map(({dirty, rev, add, ...i}) => i);
+async function backup() {
+  const src = BK ? '<!DOCTYPE html>\n' + PRISTINE : await fetch('./index.html').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(() => '<!DOCTYPE html>\n' + PRISTINE);
+  const now = new Date(), data = JSON.stringify({app: 'anbon', id: newId(), at: now.getTime(), items: plain()}).replace(/</g, '\\u003c');
+  const html = src.replace(/(<script type="application\/json" id="backup">)[\s\S]*?(<\/script>)/, (_, a, b) => a + data + b)
+    .replace(/<link rel="(manifest|icon)"[^>]*>\n?/g, '');
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+  const p = n => String(n).padStart(2, '0');
+  a.download = `anbon-backup_${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}_${p(now.getHours())}${p(now.getMinutes())}.html`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (!BK) ls.set('lastBackup', Date.now());
+  draw(); toast('백업 파일을 저장했습니다');
+}
+$('bkSave').onclick = async () => { await backup(); $('cfg').close(); };
+$('bkLoad').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const n = await restore(await f.text()); $('cfg').close(); toast(n ? `${n}개를 복원했습니다` : '새로 바뀐 내용이 없습니다'); }
+  catch { $('cfg').close(); toast('안본것 백업 파일이 아닙니다'); }
+};
+async function restore(text) {
+  const m = text.match(/<script type="application\/json" id="backup">([\s\S]*?)<\/script>/);
+  const d = JSON.parse(m ? m[1] : text);
+  if (d.app !== 'anbon' || !Array.isArray(d.items)) throw 0;
+  const str = (v, n) => String(v ?? '').slice(0, n), up = [];
+  for (const i of d.items) {
+    if (!/^[a-z0-9]{6,40}$/.test(i.id) || !(i.updated > 0)) continue;
+    const cur = items.get(i.id);
+    if (cur && cur.updated >= i.updated) continue;
+    up.push({id: i.id, url: normUrl(i.url) ? str(i.url, 4000) : '', title: str(i.title, 500), note: str(i.note, 5000), tags: cleanTags(Array.isArray(i.tags) ? i.tags : []),
+      source: str(i.source, 40), created: +i.created || i.updated, updated: +i.updated, read: !!i.read, readAt: +i.readAt || 0, share: 'me', deleted: !!i.deleted, dirty: true});
+  }
+  if (up.length) await put(up);
+  draw(); soon(100);
+  return up.length;
+}
+
+/* ---------- 시작 ---------- */
+$('addForm').onsubmit = async e => {
+  e.preventDefault(); const v = $('addIn').value; if (!v.trim()) return;
+  $('addIn').value = ''; toast(await add(v, '', /Mobi|Android/i.test(navigator.userAgent) ? '폰' : 'PC') || '저장할 내용이 없습니다');
+};
+$('q').oninput = e => { ui.q = e.target.value; draw(); };
+const PRISTINE = document.documentElement.outerHTML; // 화면을 그리기 전 원본 (백업 만들 때 예비로 사용)
+(async () => {
+  if (BK) $('addForm').hidden = true; else await openDb();
+  await loadAll(); draw();
+  if (BK) return;
+  if (location.hash.startsWith('#c=')) {
+    let c = null; try { c = JSON.parse(atob(location.hash.slice(3))); } catch {}
+    history.replaceState(null, '', location.pathname);
+    if (Array.isArray(c) && okApi(c[0]) && (!conf.url || conf.url === c[0] || confirm('이미 다른 시트에 연결되어 있습니다. 새 시트로 바꿀까요?')))
+      toast(await connect(String(c[0]), String(c[1])) || '연결했습니다');
+  }
+  const sp = new URLSearchParams(location.search);
+  if (sp.has('share')) {
+    history.replaceState(null, '', location.pathname);
+    const url = sp.get('url') || '', text = sp.get('text') || '';
+    toast(await add(url && !text.includes(url) ? text + ' ' + url : text, sp.get('title') || '', '폰 공유') || '저장할 내용이 없습니다');
+  }
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  sync();
+  setInterval(() => { if (!document.hidden) sync(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  addEventListener('online', sync); addEventListener('offline', () => { lastErr = '오프라인'; drawSync(); });
+})();
+</script>
+</body>
+</html>
