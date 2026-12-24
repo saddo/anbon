@@ -23,12 +23,14 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:8px;min-height:44px}
-h1{font-size:22px;margin:0;flex:1}
+h1{font-size:22px;margin:0;flex:1;white-space:nowrap}
+h1 small{font-size:13px;font-weight:400;color:var(--mute)}
 .sync{font-size:13px;color:var(--mute);text-align:right}
 .sync.bad{color:var(--bad)}
 .ib{min-width:44px;min-height:44px;border-radius:10px;font-size:20px;color:var(--mute)}
 .add{display:flex;gap:8px;margin-top:6px}
 input[type=text],input[type=search],input[type=url],input[type=password],textarea{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.secret{-webkit-text-security:disc}
 .btn{background:var(--acc);color:var(--on);border-radius:10px;padding:0 16px;min-height:44px;font-weight:600;white-space:nowrap}
 .btn.sub{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .btn.bad{background:none;color:var(--bad);border:1px solid var(--line)}
@@ -54,6 +56,24 @@ li.done .t{color:var(--mute);font-weight:400}
 .m{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
 .n{font-size:14px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .m b{color:var(--acc);font-weight:500}
+.kinds{display:flex;gap:8px;margin-top:10px}
+.kinds button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-weight:600}
+.kinds button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.g{display:block;border-left:4px solid var(--acc)}
+.gh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;min-height:56px}
+.gh img{width:32px;height:32px;flex:none}
+.gh .gb{flex:1;min-width:0}.gh .gt{font-weight:600}.gh .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{display:flex;border-top:1px solid var(--line)}
+.a .ck{align-self:flex-start}
+.a .body{padding-right:12px;text-align:left}.a .t{font-weight:500}
+.a.done .t{color:var(--mute);font-weight:400}
+.a .n{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.tap{cursor:pointer;padding-bottom:4px}.a .n.full{display:block}
+.lk{color:var(--acc);font-size:14px;font-weight:600;min-height:40px;padding:0 12px 0 0}
+.gf{border-top:1px solid var(--line);padding:4px 12px;display:flex;gap:8px}
+.opt{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px;margin:0}
+.opt input{width:20px;height:20px;accent-color:var(--acc)}
+#rules details{border-top:1px solid var(--line)}#rules summary{padding:10px 0;min-height:44px;cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:56px 12px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;z-index:9;min-height:48px}
 #toast button{min-height:40px;padding:0 10px;font-weight:700;text-decoration:underline}
@@ -70,13 +90,15 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 <body>
 <div class="wrap">
 <header>
-  <div class="top"><h1>안본것</h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
-  <form class="add" id="addForm"><input type="text" id="addIn" placeholder="링크나 메모 붙여넣기 #태그" aria-label="링크나 메모" autocomplete="off"><button class="btn">저장</button></form>
+  <div class="top"><h1>안본것 <small>v0.2.4</small></h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
+  <form class="add" id="addForm"><input type="text" id="addIn" placeholder="링크나 메모 붙여넣기 #태그" aria-label="링크나 메모" autocomplete="off"><button class="btn">추가</button></form>
+  <div class="kinds" id="kinds" hidden></div>
   <div class="seg" id="seg"></div>
   <div class="tags" id="tags"></div>
 </header>
 <div id="notice"></div>
-<input type="search" id="q" placeholder="검색" aria-label="검색" style="margin-top:12px">
+<input type="search" id="q" autocomplete="off" placeholder="검색" aria-label="검색" style="margin-top:12px">
+<div id="shade" class="note" hidden></div>
 <main id="list"></main>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -94,15 +116,20 @@ label{display:block;font-size:14px;margin:10px 0 4px}
     <h4 style="margin-top:0">구글 시트 연결</h4>
     <p>연결하면 폰과 PC에서 같은 목록을 봅니다. 연결하지 않아도 이 기기 안에서는 쓸 수 있습니다.</p>
     <label for="cU">웹 앱 주소 (또는 연결 링크)</label><input type="url" id="cU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-    <label for="cT">비밀키</label><input type="password" id="cT" autocomplete="off">
+    <label for="cT">비밀키</label><input type="text" id="cT" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row" style="margin-top:10px"><button class="btn" id="cOk">연결</button><button class="btn sub" id="cLink">다른 기기 연결 링크 복사</button></div>
     <p id="cMsg" style="margin-top:8px" role="status"></p>
+  </div>
+  <div id="cfgAlert" hidden>
+    <h4>알림</h4>
+    <p>알림은 이 폰 안에만 저장합니다. 읽은 알림은 7일, 안 읽은 알림은 30일 뒤 지웁니다.</p>
+    <div class="row"><button class="btn sub" id="aPerm">알림 접근 설정</button></div>
+    <h4>앱별 규칙</h4><div id="rules"></div>
   </div>
   <h4>백업</h4>
   <p id="bkInfo"></p>
   <div class="row"><button class="btn" id="bkSave">백업 파일 저장</button><button class="btn sub" id="bkLoad">백업에서 복원</button></div>
   <input type="file" id="bkFile" accept=".html,.json,text/html,application/json" hidden>
-  <p style="margin:18px 0 0">버전 0.1.1</p>
   <div class="end"><button class="btn sub" data-close>닫기</button></div>
 </dialog>
 
@@ -112,6 +139,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const DAY = 864e5;
+const APP = window.AnbonApp || null; // 안드로이드 앱 안에서만 있다
 
 /* ---------- 저장소: 웹앱은 IndexedDB, 백업 파일은 localStorage ---------- */
 const BK = (() => { try { return JSON.parse($('backup').textContent || 'null'); } catch { return null; } })();
@@ -246,7 +274,121 @@ function drawSync() {
 }
 
 /* ---------- 화면 ---------- */
-const ui = {view: 'todo', tag: '', q: ''};
+const ui = {view: 'todo', tag: '', q: '', kinds: {a: true, r: true}, open: new Set(), more: {}, full: new Set()};
+try { Object.assign(ui.kinds, JSON.parse(ls.get('kinds') || '{}')); } catch {}
+
+/* ---------- 알림 (안드로이드 앱에서만) ---------- */
+let al = {alerts: [], apps: []};
+const icons = {};
+const clock = t => { const d = new Date(t); return (t >= new Date().setHours(0, 0, 0, 0) ? '' : fmt(t) + ' ') + d.toTimeString().slice(0, 5); };
+const WHY = {8: '앱이 없앰', 9: '앱이 없앰', [-2]: '새 알림으로 바뀜', [-1]: '기록이 멈춘 사이 사라짐', 2: '지움', 3: '모두 지우기', 10: '알림창에서 비움', 11: '알림창에서 비움', 18: '다시 알림', 19: '시간 지남'};
+let opened = null; // 방금 눌러서 연 알림
+async function onNative(back) { // 앱이 화면을 열거나 알림이 바뀔 때 부른다
+  al = JSON.parse(APP.state());
+  for (const s of JSON.parse(APP.takeShared())) toast(await add(s.text, s.title, '폰 공유') || '저장할 내용이 없습니다');
+  if (!document.querySelector('dialog[open]')) draw();
+  if (back && opened) { const a = opened; opened = null; toast('본 것으로 옮겼습니다', '되돌리기', () => setRead([a], false)); }
+}
+let clearing = 0;
+function drawShade(show) { // 알림창에 떠 있는 것이 모두 저장됐는지 보여 준다
+  const box = $('shade'); box.hidden = !show || !APP.enabled(); if (box.hidden) return;
+  const n = JSON.parse(APP.stat()), r = el('div', 'row'), a = el('button', 'btn sub', '지금 다시 저장');
+  a.onclick = () => { a.disabled = true; a.textContent = '확인하는 중…'; APP.capture(); }; r.append(a);
+  if (!n) {
+    const b = el('button', 'btn', '알림 접근 설정'); b.onclick = () => APP.askAccess(); r.append(b);
+    return box.replaceChildren('기록이 멈춰 있습니다. 다시 저장을 눌러도 이 문구가 나오면 스위치를 껐다 켜 주세요.', r);
+  }
+  const [all, saved, off] = n, miss = all - saved - off;
+  if (saved) {
+    const b = el('button', 'btn sub', clearing ? `정말 비우기 (${saved})` : '알림창 비우기');
+    b.onclick = () => {
+      if (!clearing) { clearing = setTimeout(() => { clearing = 0; draw(); }, 5000); return drawShade(true); }
+      clearTimeout(clearing); clearing = 0; const c = APP.clearShade();
+      toast(c < 0 ? '비우지 못했습니다' : `알림창에서 ${c}건을 비웠습니다. 여기에는 그대로 있습니다`);
+      setTimeout(onNative, 700);
+    }; r.append(b);
+  }
+  box.replaceChildren((!all ? '알림창이 비어 있습니다' : !miss ? `알림창 ${saved}건 모두 저장됨` : `알림창 ${all - off}건 중 ${saved}건 저장됨`) + (off ? ` · 꺼 둔 앱 ${off}건 제외` : '') + ' · ' + new Date().toTimeString().slice(0, 5), r);
+}
+async function onCaptured() {
+  await onNative(); const n = JSON.parse(APP.stat());
+  toast(!n ? '기록이 멈춰 있습니다' : `알림창 알림 ${n[1]}건이 저장돼 있습니다`);
+}
+function openAlert(a) { if (!a.read) opened = a; APP.open(a.id); }
+function saveRule(x) { APP.setRule(x.pkg, x.pin, x.keep, x.appRead, x.skip); }
+function turnOff(pkg) {
+  const x = al.apps.find(x => x.pkg === pkg); x.skip = true; saveRule(x); draw();
+  toast(`${x.label} 알림을 더 기록하지 않습니다`, '되돌리기', () => { x.skip = false; saveRule(x); draw(); });
+}
+function onBack() {
+  const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
+  if (ui.open.size) { ui.open.clear(); draw(); return true; }
+  return false;
+}
+function setRead(list, read) { APP.setRead(JSON.stringify(list.map(a => a.id)), read); al = JSON.parse(APP.state()); draw(); }
+function readAlerts(list) { setRead(list, true); toast(list.length > 1 ? `알림 ${list.length}개를 읽음 처리했습니다` : '읽음 처리했습니다', '되돌리기', () => setRead(list, false)); }
+async function later(a) {
+  const text = [a.sub, a.title, a.text].filter(Boolean).join('\n'), m = text.match(/https?:\/\/[^\s<>"']+/i), url = m ? normUrl(m[0]) : '', now = Date.now();
+  const id = url ? await idOf(url) : newId(), old = items.get(id);
+  await put([{id, url, title: (a.title && !/^https?:/i.test(a.title) ? a.title : a.text || a.label).split('\n')[0].slice(0, 300), note: a.text.slice(0, 5000), tags: cleanTags([a.label]), source: '알림',
+    created: now, updated: Math.max(now, (old?.updated || 0) + 1), read: false, readAt: 0, share: 'me', deleted: false, add: true, dirty: true}]);
+  setRead([a], true); soon();
+  toast(conf.url ? '읽을거리로 옮겼습니다 (내 시트에 저장)' : '읽을거리로 옮겼습니다');
+}
+function groupOf(pkg, list) {
+  const li = el('li', 'g'), h = el('button', 'gh'), open = ui.open.has(pkg) || !!ui.q.trim(), un = list.filter(a => !a.read), gone = un.filter(a => !a.active).length;
+  if (!(pkg in icons)) icons[pkg] = APP.icon(pkg);
+  if (icons[pkg]) { const im = el('img'); im.src = icons[pkg]; im.alt = ''; h.append(im); }
+  const b = el('span', 'gb'), top = list[0];
+  b.append(el('div', 'gt', `${top.label} ${list.length}`), el('div', 'm', [clock(top.at), top.title, top.text.split('\n')[0]].filter(Boolean).join(' · ')));
+  if (gone) b.append(el('div', 'm', `알림창에서 사라진 안 읽은 알림 ${gone}`));
+  h.append(b, el('span', 'm', open ? '▾' : '▸')); h.setAttribute('aria-expanded', open);
+  h.onclick = () => { ui.open.has(pkg) ? ui.open.delete(pkg) : ui.open.add(pkg); draw(); };
+  li.append(h); if (!open) return li;
+  const max = ui.more[pkg] || 20;
+  for (const a of list.slice(0, max)) li.append(alertRow(a));
+  const rule = al.apps.find(x => x.pkg === pkg), f = el('div', 'gf row');
+    if (list.length > max) { const x = el('button', 'lk', `${list.length - max}개 더 보기`); x.onclick = () => { ui.more[pkg] = max + 50; draw(); }; f.append(x); }
+    if (un.length > 1) { const x = el('button', 'lk', `${un.length}개 모두 읽음`); x.onclick = () => readAlerts(un); f.append(x); }
+  if (rule) {
+    const x = el('button', 'lk', rule.skip ? '이 앱 다시 기록' : '이 앱 끄기');
+    x.onclick = () => { if (!rule.skip) return turnOff(pkg); rule.skip = false; saveRule(rule); draw(); }; f.append(x);
+  }
+  li.append(f);
+  return li;
+}
+function alertRow(a) {
+  const d = el('div', 'a' + (a.read ? ' done' : '')), ck = el('button', 'ck'), name = a.title || a.text;
+  ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', a.read); ck.setAttribute('aria-label', '읽음: ' + name); ck.append(el('i', '', a.read ? '✓' : ''));
+  ck.onclick = () => a.read ? setRead([a], false) : readAlerts([a]);
+  const body = el('div', 'body'), tap = el('div', 'tap'), full = ui.full.has(a.id); // 제목·본문·시각 어디를 눌러도 앱이 열린다
+  tap.setAttribute('role', 'button'); tap.tabIndex = 0; tap.onclick = () => openAlert(a); tap.onkeydown = e => { if (e.key === 'Enter') openAlert(a); };
+  tap.append(el('div', 't', name)); if (a.title && a.text) tap.append(el('div', 'n' + (full ? ' full' : ''), a.text));
+  tap.append(el('div', 'm', [clock(a.at), a.sub, a.active ? '' : WHY[a.reason] || ''].filter(Boolean).join(' · ')));
+  const mo = el('button', 'lk mo', full ? '접기' : '더 보기'), lt = el('button', 'lk', '나중에 보기'); lt.onclick = () => later(a);
+  mo.hidden = !full; mo.onclick = () => { full ? ui.full.delete(a.id) : ui.full.add(a.id); draw(); };
+  const r = el('div', 'row'); r.append(mo, lt); body.append(tap, r); d.append(ck, body); return d;
+}
+function drawRules() {
+  const RULES = [['pin', '맨 위에 고정'], ['keep', '밀어서 지워도 안 읽음으로 두기'], ['appRead', '앱이 없앤 알림은 읽음으로 보기'], ['skip', '이 앱은 기록하지 않기']];
+  const apps = [...al.apps].sort((a, b) => b.pin - a.pin || a.label.localeCompare(b.label)), sys = apps.filter(x => x.sys);
+  $('rules').replaceChildren(...apps.filter(x => !x.sys).map(x => {
+    const d = el('details'), on = () => RULES.filter(([k]) => x[k]).length, s = el('summary');
+    const name = () => s.textContent = x.label + (on() ? ` · 규칙 ${on()}` : ''); name(); d.append(s);
+    for (const [k, t] of RULES) {
+      const l = el('label', 'opt'), c = el('input'); c.type = 'checkbox'; c.checked = x[k];
+      c.onchange = () => { x[k] = c.checked; saveRule(x); name(); }; l.append(c, t); d.append(l);
+    }
+    return d;
+  }));
+  if (!sys.length) return;
+  const d = el('details'); d.append(el('summary', '', `시스템 보기 (${sys.length})`), el('p', '', '앱 목록에 아이콘이 없는 앱입니다. 끄면 새 알림부터 기록하지 않습니다.'));
+  for (const x of sys) {
+    const l = el('label', 'opt'), c = el('input'); c.type = 'checkbox'; c.checked = !x.skip; c.onchange = () => { x.skip = !c.checked; saveRule(x); };
+    l.append(c, `${x.label} 기록 · 최근 7일 ${x.n}건`); d.append(l);
+  }
+  $('rules').append(d);
+}
 const fmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const host = u => { try { return new URL(u).hostname.replace(/^www\.|^m\./, ''); } catch { return ''; } };
 const live = () => [...items.values()].filter(i => !i.deleted);
@@ -256,11 +398,21 @@ function bucket(t) {
 }
 function draw() {
   drawSync();
-  const all = live(), todo = all.filter(i => !i.read);
-  $('seg').replaceChildren(...[['todo', `안 본 것 ${todo.length}`], ['done', `본 것 ${all.length - todo.length}`], ['all', '전체']].map(([k, t]) => {
+  const all = live(), todo = all.filter(i => !i.read), un = al.alerts.filter(a => !a.read).length;
+  const A = !!APP && ui.kinds.a, R = !APP || ui.kinds.r;
+  $('kinds').hidden = !APP;
+  if (APP) $('kinds').replaceChildren(...[['a', `알림 ${un}`], ['r', `읽을거리 ${todo.length}`]].map(([k, t]) => {
+    const b = el('button', '', (ui.kinds[k] ? '✓ ' : '') + t); b.type = 'button'; b.setAttribute('aria-pressed', ui.kinds[k]);
+    b.onclick = () => { // 마지막 하나는 끄지 않는다
+      if (ui.kinds[k] && !ui.kinds[k === 'a' ? 'r' : 'a']) return toast('하나는 켜 두어야 합니다');
+      ui.kinds[k] = !ui.kinds[k]; ls.set('kinds', JSON.stringify(ui.kinds)); draw();
+    }; return b;
+  }));
+  const nTodo = (R ? todo.length : 0) + (A ? un : 0), nDone = (R ? all.length - todo.length : 0) + (A ? al.alerts.length - un : 0);
+  $('seg').replaceChildren(...[['todo', `안 본 것 ${nTodo}`], ['done', `본 것 ${nDone}`], ['all', '모두 보기']].map(([k, t]) => {
     const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', ui.view === k); b.onclick = () => { ui.view = k; draw(); }; return b;
   }));
-  const base = ui.view === 'all' ? all : ui.view === 'done' ? all.filter(i => i.read) : todo;
+  const base = !R ? [] : ui.view === 'all' ? all : ui.view === 'done' ? all.filter(i => i.read) : todo;
   const count = {};
   for (const i of base) for (const t of i.tags) count[t] = (count[t] || 0) + 1;
   if (ui.tag && !count[ui.tag]) ui.tag = '';
@@ -271,15 +423,31 @@ function draw() {
   }));
   const q = ui.q.trim().toLowerCase(), key = ui.view === 'done' ? 'readAt' : 'created';
   const show = base.filter(i => (!ui.tag || i.tags.includes(ui.tag)) && (!q || [i.title, i.url, i.note, ...i.tags].join(' ').toLowerCase().includes(q)))
-    .sort((a, b) => b[key] - a[key]);
+    .map(i => ({t: i[key], make: () => rowOf(i)}));
+  if (A && !ui.tag) { // 알림은 앱별로 묶어 한 줄로
+    const g = new Map();
+    for (const a of al.alerts) {
+      if (ui.view !== 'all' && a.read !== (ui.view === 'done')) continue;
+      if (q && ![a.label, a.title, a.text, a.sub].join(' ').toLowerCase().includes(q)) continue;
+      if (!g.has(a.pkg)) g.set(a.pkg, []); g.get(a.pkg).push(a);
+    }
+    for (const [pkg, list] of g) {
+      list.sort((a, b) => b.at - a.at || b.id - a.id);
+      const pin = al.apps.some(x => x.pkg === pkg && x.pin);
+      show.push({pin, t: ui.view === 'done' ? Math.max(...list.map(a => a.readAt)) : list[0].at, make: () => groupOf(pkg, list)});
+    }
+  }
+  show.sort((a, b) => !!b.pin - !!a.pin || b.t - a.t);
   const frag = document.createDocumentFragment(); let last = '', ul;
   for (const i of show) {
-    const g = bucket(i[key]);
+    const g = i.pin ? '고정' : bucket(i.t);
     if (g !== last) { last = g; ul = el('ul'); frag.append(el('h2', '', g), ul); }
-    ul.append(rowOf(i));
+    ul.append(i.make());
   }
-  if (!show.length) frag.append(el('p', 'empty', q || ui.tag ? '맞는 항목이 없습니다.' : ui.view === 'done' ? '아직 본 것이 없습니다.' : all.length ? '다 봤습니다.' : '위 칸에 링크를 붙여넣어 시작하세요.'));
+  if (!show.length) frag.append(el('p', 'empty', q || ui.tag ? '맞는 항목이 없습니다.' : ui.view === 'done' ? '아직 본 것이 없습니다.' : A || all.length ? '다 봤습니다.' : '위 칸에 링크를 붙여넣어 시작하세요.'));
+  if (APP) drawShade(A && ui.view === 'todo' && !ui.tag && !q);
   $('list').replaceChildren(frag);
+  for (const n of document.querySelectorAll('.a .n')) if (n.scrollHeight > n.clientHeight + 2) n.closest('.body').querySelector('.mo').hidden = false;
   drawNotice(all.length);
 }
 function rowOf(i) {
@@ -300,14 +468,20 @@ function rowOf(i) {
   li.append(ck, body, more); return li;
 }
 let tt = 0, fresh = false;
-function toast(msg, act, fn) {
+function toast(msg, act, fn, ms) {
   const t = $('toast'); t.replaceChildren(el('span', '', msg));
   if (act) { const b = el('button', '', act); b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } else t.append(el('span', '', ' '));
-  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, act ? 6000 : 5000);
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, ms || (act ? 6000 : 5000));
 }
 function drawNotice(n) {
   const box = $('notice'); box.replaceChildren();
   if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.'); box.append(d); return; }
+  if (APP && !APP.enabled()) {
+    const d = el('div', 'note', '알림을 모으려면 허용이 필요합니다. 폰에 뜨는 알림의 제목과 내용을 읽어 이 폰 안에만 저장합니다. 밖으로 보내지 않으며, "나중에 보기"를 누른 것만 내 구글 시트에 저장됩니다.'), w = el('div', 'row');
+    const a = el('button', 'btn', '허용하러 가기'), b = el('button', 'btn sub', '스위치가 안 켜질 때'); a.onclick = () => APP.askAccess();
+    b.onclick = () => { toast('앱 정보 오른쪽 위 ⋮ → 제한된 설정 허용'); setTimeout(() => APP.appInfo(), 1800); };
+    w.append(a, b); d.append(w); box.append(d);
+  }
   if (fresh) {
     const d = el('div', 'note', '새 버전이 준비됐습니다. '), b = el('button', 'btn', '새로고침'); b.onclick = () => location.reload(); d.append(b); box.append(d);
   }
@@ -335,7 +509,7 @@ $('cfgBtn').onclick = () => {
   $('cfgServer').hidden = !!BK; $('cU').value = conf.url || ''; $('cT').value = conf.token || ''; $('cMsg').textContent = '';
   const l = Number(ls.get('lastBackup')) || 0;
   $('bkInfo').textContent = (BK ? '' : l ? `마지막 백업: ${new Date(l).toLocaleString('ko-KR')}. ` : '아직 백업한 적이 없습니다. ') + '백업 파일(HTML)은 인터넷 없이 브라우저로 열어 볼 수 있습니다. 비밀키는 들어가지 않습니다.';
-  $('bkLoad').hidden = !!BK;
+  $('bkLoad').hidden = !!BK; $('cfgAlert').hidden = !APP; if (APP) drawRules();
   $('cfg').showModal();
 };
 async function connect(url, token) {
@@ -361,10 +535,12 @@ $('cOk').onclick = async () => {
 };
 $('cLink').onclick = async () => {
   if (!conf.url) { $('cMsg').textContent = '먼저 연결해 주세요.'; return; }
-  const link = location.origin + location.pathname + '#c=' + btoa(JSON.stringify([conf.url, conf.token]));
-  try { await navigator.clipboard.writeText(link); $('cMsg').textContent = '복사했습니다. 비밀키가 들어 있으니 본인에게만 보내세요.'; }
+  const link = (APP ? 'https://saddo.github.io/anbon/' : location.origin + location.pathname) + '#c=' + btoa(JSON.stringify([conf.url, conf.token]));
+  try { if (APP) APP.copy(link); else await navigator.clipboard.writeText(link); $('cMsg').textContent = '복사했습니다. 비밀키가 들어 있으니 본인에게만 보내세요.'; }
   catch { $('cMsg').textContent = '복사하지 못했습니다.'; }
 };
+$('aPerm').onclick = () => APP.askAccess();
+$('cfg').addEventListener('close', () => { if (APP) onNative(); });
 $('sync').onclick = () => BK ? 0 : conf.url ? sync() : $('cfgBtn').click();
 
 /* ---------- 백업·복원 ---------- */
@@ -374,10 +550,14 @@ async function backup() {
   const now = new Date(), data = JSON.stringify({app: 'anbon', id: newId(), at: now.getTime(), items: plain()}).replace(/</g, '\\u003c');
   const html = src.replace(/(<script type="application\/json" id="backup">)[\s\S]*?(<\/script>)/, (_, a, b) => a + data + b)
     .replace(/<link rel="(manifest|icon)"[^>]*>\n?/g, '');
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
   const p = n => String(n).padStart(2, '0');
-  a.download = `anbon-backup_${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}_${p(now.getHours())}${p(now.getMinutes())}.html`;
+  const name = `anbon-backup_${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}_${p(now.getHours())}${p(now.getMinutes())}.html`;
+  if (APP) return APP.saveBackup(name, html); // 저장이 끝나면 앱이 backupDone 을 부른다
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'})); a.download = name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  backupDone();
+}
+function backupDone() {
   if (!BK) ls.set('lastBackup', Date.now());
   draw(); toast('백업 파일을 저장했습니다');
 }
@@ -385,36 +565,46 @@ $('bkSave').onclick = async () => { await backup(); $('cfg').close(); };
 $('bkLoad').onclick = () => $('bkFile').click();
 $('bkFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const n = await restore(await f.text()); $('cfg').close(); toast(n ? `${n}개를 복원했습니다` : '새로 바뀐 내용이 없습니다'); }
+  try { const n = await restore(await f.text()); $('cfg').close(); restored(n); }
   catch { $('cfg').close(); toast('안본것 백업 파일이 아닙니다'); }
 };
+function restored({all, up, dead}) {
+  if (!all) return toast('백업 파일이 비어 있습니다');
+  const msg = up ? `백업 ${all}건 중 ${up}건을 복원했습니다` : `백업 ${all}건: 새로 넣을 것이 없습니다`;
+  if (!dead.length) return toast(up ? msg : `백업 ${all}건이 모두 이미 있습니다`);
+  toast(`${msg}. 지웠던 항목 ${dead.length}건`, '되살리기', async () => {
+    await put(dead.map(i => ({...i, updated: Math.max(Date.now(), items.get(i.id).updated + 1)}))); draw(); soon(100);
+    toast(`${dead.length}건을 되살렸습니다`);
+  }, 20000);
+}
 async function restore(text) {
   const m = text.match(/<script type="application\/json" id="backup">([\s\S]*?)<\/script>/);
   const d = JSON.parse(m ? m[1] : text);
   if (d.app !== 'anbon' || !Array.isArray(d.items)) throw 0;
-  const str = (v, n) => String(v ?? '').slice(0, n), up = [];
+  const str = (v, n) => String(v ?? '').slice(0, n), up = [], dead = [];
   for (const i of d.items) {
     if (!/^[a-z0-9]{6,40}$/.test(i.id) || !(i.updated > 0)) continue;
     const cur = items.get(i.id);
-    if (cur && cur.updated >= i.updated) continue;
-    up.push({id: i.id, url: normUrl(i.url) ? str(i.url, 4000) : '', title: str(i.title, 500), note: str(i.note, 5000), tags: cleanTags(Array.isArray(i.tags) ? i.tags : []),
+    const gone = cur && cur.deleted && !i.deleted;
+    if (!gone && cur && cur.updated >= i.updated) continue;
+    (gone ? dead : up).push({id: i.id, url: normUrl(i.url) ? str(i.url, 4000) : '', title: str(i.title, 500), note: str(i.note, 5000), tags: cleanTags(Array.isArray(i.tags) ? i.tags : []),
       source: str(i.source, 40), created: +i.created || i.updated, updated: +i.updated, read: !!i.read, readAt: +i.readAt || 0, share: 'me', deleted: !!i.deleted, dirty: true});
   }
   if (up.length) await put(up);
   draw(); soon(100);
-  return up.length;
+  return {all: d.items.filter(i => !i.deleted).length, up: up.filter(i => !i.deleted).length, dead};
 }
 
 /* ---------- 시작 ---------- */
 $('addForm').onsubmit = async e => {
-  e.preventDefault(); const v = $('addIn').value; if (!v.trim()) return;
+  e.preventDefault(); const v = $('addIn').value; if (!v.trim()) return toast('링크나 메모를 먼저 넣어 주세요');
   $('addIn').value = ''; toast(await add(v, '', /Mobi|Android/i.test(navigator.userAgent) ? '폰' : 'PC') || '저장할 내용이 없습니다');
 };
 $('q').oninput = e => { ui.q = e.target.value; draw(); };
 const PRISTINE = document.documentElement.outerHTML; // 화면을 그리기 전 원본 (백업 만들 때 예비로 사용)
 (async () => {
   if (BK) $('addForm').hidden = true; else await openDb();
-  await loadAll(); draw();
+  await loadAll(); if (APP) await onNative(); draw();
   if (BK) return;
   if (location.hash.startsWith('#c=')) {
     let c = null; try { c = JSON.parse(atob(location.hash.slice(3))); } catch {}
@@ -428,7 +618,7 @@ const PRISTINE = document.documentElement.outerHTML; // 화면을 그리기 전 
     const url = sp.get('url') || '', text = sp.get('text') || '';
     toast(await add(url && !text.includes(url) ? text + ' ' + url : text, sp.get('title') || '', '폰 공유') || '저장할 내용이 없습니다');
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!APP && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = true; draw(); });
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
