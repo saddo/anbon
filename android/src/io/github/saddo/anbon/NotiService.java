@@ -29,6 +29,7 @@ public class NotiService extends NotificationListenerService {
     @Override public void onListenerConnected() {
         live = this;
         capture();
+        Remind.plan(this);
     }
 
     /** 지금 알림창에 떠 있는 알림을 모두 다시 확인해 빠진 것을 담는다 */
@@ -108,7 +109,7 @@ public class NotiService extends NotificationListenerService {
         if (pkg.equals(getPackageName()) || !s.isClearable()) return;
         Bundle x = n.extras;
         if (x == null || x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || Notification.CATEGORY_TRANSPORT.equals(n.category)) return;
-        if (db.rule(pkg).skip) return;
+        if (!db.agreed() || db.rule(pkg).skip) return; // 동의하기 전에는 아무것도 저장하지 않는다
         Core.Row r = new Core.Row();
         r.key = s.getKey(); r.pkg = pkg; r.label = label(pkg);
         r.title = str(x, Notification.EXTRA_TITLE);

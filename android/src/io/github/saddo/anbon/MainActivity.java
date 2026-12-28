@@ -45,7 +45,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-    private static final int SAVE = 1, PICK = 2;
+    private static final int SAVE = 1, PICK = 2, ASK = 3;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<String> shared = new ArrayList<>();
     private WebView web;
@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
+        Remind.plan(this);
         NotiService.onChange = new Runnable() { @Override public void run() { h.removeCallbacks(push); h.postDelayed(push, 300); } };
         if (enabled() && NotiService.live == null) {
             try { // 업데이트 뒤 연결이 끊겨 있으면 다시 붙인다 (안드로이드 7 이상)
@@ -149,6 +150,8 @@ public class MainActivity extends Activity {
             @Override public void onReceiveValue(String v) { if (!"true".equals(v)) moveTaskToBack(true); }
         });
     }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { super.onRequestPermissionsResult(code, p, r); if (code == ASK) js("onAllowed()"); }
 
     private boolean enabled() {
         String all = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
@@ -201,6 +204,8 @@ public class MainActivity extends Activity {
     public final class Bridge {
         @JavascriptInterface public String state() throws JSONException { return db.json(); }
         @JavascriptInterface public boolean enabled() { return MainActivity.this.enabled(); }
+        @JavascriptInterface public boolean agreed() { return db.agreed(); }
+        @JavascriptInterface public void agree() { db.agree(); }
         @JavascriptInterface public boolean running() { return NotiService.live != null; }
         @JavascriptInterface public String stat() {
             NotiService s = NotiService.live;
@@ -240,9 +245,21 @@ public class MainActivity extends Activity {
             if (!r.read) db.core.markRead(r, System.currentTimeMillis());
             clear(r);
         } }); }
-        @JavascriptInterface public void setRule(String pkg, boolean pin, boolean keep, boolean appRead, boolean skip) {
-            Core.Rule r = new Core.Rule(); r.pin = pin; r.keep = keep; r.appRead = appRead; r.skip = skip; db.setRule(pkg, r);
+        @JavascriptInterface public void setRule(String pkg, boolean pin, boolean keep, boolean appRead, boolean skip, boolean remind) {
+            Core.Rule r = new Core.Rule(); r.pin = pin; r.keep = keep; r.appRead = appRead; r.skip = skip; r.remind = remind; db.setRule(pkg, r);
         }
+        @JavascriptInterface public String remind() throws JSONException {
+            return new JSONObject().put("on", Remind.on(MainActivity.this)).put("at", Remind.minute(MainActivity.this)).put("allowed", Remind.allowed(MainActivity.this)).toString();
+        }
+        @JavascriptInterface public void setRemind(boolean on, int minute) { Remind.set(MainActivity.this, on, minute); }
+        @JavascriptInterface public int testRemind() { return Remind.send(MainActivity.this); }
+        @JavascriptInterface public void askNoti() { ui(new Runnable() { @Override public void run() {
+            boolean asked = Remind.prefs(MainActivity.this).getBoolean("asked", false);
+            if (Build.VERSION.SDK_INT >= 33 && (!asked || shouldShowRequestPermissionRationale(Remind.PERMISSION))) {
+                Remind.prefs(MainActivity.this).edit().putBoolean("asked", true).apply();
+                requestPermissions(new String[]{Remind.PERMISSION}, ASK);
+            } else startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName()));
+        } }); }
         @JavascriptInterface public String icon(String pkg) {
             try {
                 Drawable d = getPackageManager().getApplicationIcon(pkg);

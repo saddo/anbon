@@ -1,8 +1,10 @@
 package io.github.saddo.anbon;
 
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 /** 알림을 어떻게 기록하고 언제 읽음으로 볼지 정하는 규칙. 안드로이드 없이 시험할 수 있게 따로 둔다. */
 final class Core {
@@ -19,7 +21,7 @@ final class Core {
         boolean same(Row o) { return title.equals(o.title) && text.equals(o.text) && sub.equals(o.sub); }
     }
 
-    static final class Rule { boolean pin, keep, appRead, skip; }
+    static final class Rule { boolean pin, keep, appRead, skip, remind; }
 
     interface Store {
         Row last(String key);
@@ -65,6 +67,23 @@ final class Core {
         last.reason = reason;
         db.update(last);
         if (isRead(reason, rule)) markRead(last, now);
+    }
+
+    /** 지금 이후에 처음 오는 그 시각 (하루의 몇 번째 분인지로 받는다) */
+    static long nextAt(long now, int minute, TimeZone z) {
+        Calendar c = Calendar.getInstance(z);
+        c.setTimeInMillis(now);
+        c.set(Calendar.HOUR_OF_DAY, minute / 60); c.set(Calendar.MINUTE, minute % 60); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+        if (c.getTimeInMillis() <= now) c.add(Calendar.DAY_OF_MONTH, 1);
+        return c.getTimeInMillis();
+    }
+
+    /** "Claude 3, 사람인 2 외 1개 앱" */
+    static String summary(Map<String, Integer> m) {
+        StringBuilder b = new StringBuilder();
+        int k = 0;
+        for (Map.Entry<String, Integer> e : m.entrySet()) if (k++ < 3) b.append(b.length() > 0 ? ", " : "").append(e.getKey()).append(' ').append(e.getValue());
+        return k > 3 ? b + " 외 " + (k - 3) + "개 앱" : b.toString();
     }
 
     static boolean isRead(int reason, Rule r) {

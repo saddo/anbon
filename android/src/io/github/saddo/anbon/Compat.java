@@ -1,6 +1,9 @@
 package io.github.saddo.anbon;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.Context;
 import android.view.View;
 import android.view.WindowInsets;
 import java.lang.reflect.InvocationHandler;
@@ -30,6 +33,15 @@ final class Compat {
             di.getMethod("registerOnBackInvokedCallback", int.class, cb).invoke(d, 0, me); // 0 = PRIORITY_DEFAULT
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) { return false; }
+    }
+
+    /** 안드로이드 8 부터는 알림에 채널이 있어야 뜬다 */
+    static Notification.Builder builder(Context c, NotificationManager nm, String id, String name) {
+        try {
+            Class<?> ch = Class.forName("android.app.NotificationChannel");
+            NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, ch.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, 3)); // 3 = 보통
+            return Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, id);
+        } catch (ReflectiveOperationException e) { return new Notification.Builder(c); }
     }
 
     /** 안드로이드 15 부터 화면이 상태 표시줄·내비게이션·키보드 밑까지 깔린다. 그만큼 안쪽으로 밀어 가려지지 않게 한다. */

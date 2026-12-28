@@ -42,7 +42,8 @@ input[type=text],input[type=search],input[type=url],input[type=password],textare
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 12px;min-height:36px;white-space:nowrap;font-size:14px}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 .note{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
-.note .row{margin-top:8px}
+.note .row{margin-top:8px}.note p{margin:6px 0}
+.why{list-style:disc;padding-left:20px;margin:6px 0}.why li{display:list-item;background:none;border:0;margin:0 0 4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 h2{font-size:14px;color:var(--mute);margin:20px 0 6px;font-weight:600}
 ul{list-style:none;margin:0;padding:0}
@@ -82,7 +83,8 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:m
 dialog::backdrop{background:#0008}
 dialog h3{margin:0 0 12px;font-size:19px}
 .dh{position:sticky;top:-18px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-18px -18px 12px;padding:12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}.dh h3{margin:0}
-#rulesBox{margin-top:14px}#rulesBox>summary{padding:10px 0;min-height:44px;cursor:pointer}
+input[type=time]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+#rulesBox{margin-top:14px}#rulesBox>summary,#rBox>summary{padding:10px 0;min-height:44px;cursor:pointer}
 dialog h4{margin:22px 0 4px;font-size:16px}
 dialog p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 label{display:block;font-size:14px;margin:10px 0 4px}
@@ -93,7 +95,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 <body>
 <div class="wrap">
 <header>
-  <div class="top"><h1>안본것 <small>v0.2.9</small></h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
+  <div class="top"><h1>안본것 <small>v0.4.0</small></h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
   <form class="add" id="addForm"><input type="text" id="addIn" placeholder="링크나 메모 붙여넣기 #태그" aria-label="링크나 메모" autocomplete="off"><button class="btn">추가</button></form>
   <div class="kinds" id="kinds" hidden></div>
   <div class="seg" id="seg"></div>
@@ -130,10 +132,18 @@ label{display:block;font-size:14px;margin:10px 0 4px}
   <div id="cfgAlert" hidden>
     <h4>알림</h4>
     <p>알림은 이 폰 안에만 저장합니다. 안 읽은 알림은 읽을 때까지 지우지 않고, 읽은 알림은 7일 뒤 지웁니다.</p>
+    <h4>하루 한 번 다시 알림</h4>
+    <p>고른 앱에 안 읽은 알림이 남아 있을 때만 그 시각쯤 한 번 알려 줍니다. 내용 없이 앱 이름과 건수만 보입니다.</p>
+    <label class="opt"><input type="checkbox" id="rOn">다시 알림 받기</label>
+    <div class="row" style="align-items:center"><label for="rAt" style="margin:0">시각</label><input type="time" id="rAt" style="width:auto"><button class="btn sub" id="rTest">지금 시험</button></div>
+    <p id="rMsg" role="status" style="margin-top:8px"></p>
+    <details id="rBox"><summary id="rN"></summary><div id="rApps"></div></details>
+    <h4>기록</h4>
     <div class="row"><button class="btn sub" id="aPerm">알림 접근 설정</button></div>
     <details id="rulesBox"><summary><b id="rulesN">앱별 규칙</b></summary><div id="rules"></div></details>
   </div>
   <input type="file" id="bkFile" accept=".html,.json,text/html,application/json" hidden>
+  <p style="margin:18px 0 0"><a href="https://saddo.github.io/anbon/privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">개인정보처리방침</a></p>
 </dialog>
 
 <script type="application/json" id="backup"></script>
@@ -141,7 +151,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 'use strict';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const DAY = 864e5;
+const DAY = 864e5, PRIVACY = 'https://saddo.github.io/anbon/privacy.html';
 const APP = window.AnbonApp || null; // 안드로이드 앱 안에서만 있다
 
 /* ---------- 저장소: 웹앱은 IndexedDB, 백업 파일은 localStorage ---------- */
@@ -279,6 +289,7 @@ function drawSync() {
 /* ---------- 화면 ---------- */
 const ui = {view: 'todo', tag: '', q: '', kinds: {a: true, r: true}, open: new Set(), more: {}, full: new Set()};
 try { if (!BK) Object.assign(ui.kinds, JSON.parse(ls.get('kinds') || '{}')); } catch {}
+ui.declined = !!ls.get('declined');
 
 /* ---------- 알림 (안드로이드 앱에서만) ---------- */
 let al = BK?.al ? {alerts: BK.al.alerts, apps: BK.al.apps} : {alerts: [], apps: []}; // 백업 파일에서는 보기만 한다
@@ -294,7 +305,7 @@ async function onNative(back) { // 앱이 화면을 열거나 알림이 바뀔 �
 }
 let clearing = 0;
 function drawShade(show) { // 알림창에 떠 있는 것이 모두 저장됐는지 보여 준다
-  const box = $('shade'); box.hidden = !show || !APP.enabled(); if (box.hidden) return;
+  const box = $('shade'); box.hidden = !show || !APP.enabled() || !APP.agreed(); if (box.hidden) return;
   const n = JSON.parse(APP.stat()), r = el('div', 'row'), a = el('button', 'btn sub', '지금 다시 저장');
   a.onclick = () => { a.disabled = true; a.textContent = '확인하는 중…'; APP.capture(); }; r.append(a);
   if (!n) {
@@ -318,7 +329,7 @@ async function onCaptured() {
   toast(!n ? '기록이 멈춰 있습니다' : `알림창 알림 ${n[1]}건이 저장돼 있습니다`);
 }
 function openAlert(a) { if (!a.read) opened = a; APP.open(a.id); }
-function saveRule(x) { APP.setRule(x.pkg, x.pin, x.keep, x.appRead, x.skip); }
+function saveRule(x) { APP.setRule(x.pkg, x.pin, x.keep, x.appRead, x.skip, !!x.remind); }
 function turnOff(pkg) {
   const x = al.apps.find(x => x.pkg === pkg); x.skip = true; saveRule(x); draw();
   toast(`${x.label} 알림을 더 기록하지 않습니다`, '되돌리기', () => { x.skip = false; saveRule(x); draw(); });
@@ -377,6 +388,22 @@ function alertRow(a) {
     if (a.link === false) { const c = el('button', 'lk', '내용 복사'); c.onclick = () => { APP.copy([a.title, a.text].filter(Boolean).join('\n')); toast('복사했습니다. 앱에서 검색할 때 붙여넣으세요'); }; r.append(c); }
   } body.append(tap, r); d.append(body); return d;
 }
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function drawRemind() { // 하루 한 번 다시 알림 설정
+  const r = JSON.parse(APP.remind()), apps = al.apps.filter(x => !x.sys && !x.skip).sort((a, b) => !!b.remind - !!a.remind || a.label.localeCompare(b.label));
+  $('rOn').checked = r.on; $('rAt').value = hm(r.at); $('rAt').disabled = $('rTest').disabled = !r.on;
+  const name = () => { $('rN').textContent = `알려 줄 앱 고르기 (${apps.filter(x => x.remind).length})`; }; name();
+  $('rApps').replaceChildren(...apps.map(x => {
+    const l = el('label', 'opt'), c = el('input'); c.type = 'checkbox'; c.checked = !!x.remind;
+    c.onchange = () => { x.remind = c.checked; saveRule(x); name(); }; l.append(c, x.label); return l;
+  }));
+  $('rMsg').replaceChildren();
+  if (r.on && !r.allowed) { const b = el('button', 'btn', '알림 띄우기 허용'); b.onclick = () => APP.askNoti(); $('rMsg').append('폰에서 허용해야 다시 알림이 뜹니다. ', b); }
+}
+function saveRemind() { const [h, m] = ($('rAt').value || '20:00').split(':').map(Number); APP.setRemind($('rOn').checked, h * 60 + m); drawRemind(); }
+function onAllowed() { drawRemind(); draw(); toast(JSON.parse(APP.remind()).allowed ? '다시 알림을 받습니다' : '허용하지 않아 다시 알림은 뜨지 않습니다'); }
+$('rOn').onchange = saveRemind; $('rAt').onchange = saveRemind;
+$('rTest').onclick = () => { const n = APP.testRemind(); if (n < 0) return APP.askNoti(); $('rMsg').textContent = n ? `알림창에 ${n}건으로 알렸습니다.` : '고른 앱에 안 읽은 알림이 없어 띄우지 않았습니다.'; };
 function drawRules() {
   const RULES = [['pin', '맨 위에 고정'], ['keep', '밀어서 지워도 안 읽음으로 두기'], ['appRead', '앱이 없앤 알림은 읽음으로 보기'], ['skip', '이 앱은 기록하지 않기']];
   const apps = [...al.apps].sort((a, b) => b.pin - a.pin || a.label.localeCompare(b.label)), sys = apps.filter(x => x.sys);
@@ -498,11 +525,33 @@ function toast(msg, act, fn, ms) {
 function drawNotice(n) {
   const box = $('notice'); box.replaceChildren();
   if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.' + (BK.al ? ` 알림은 백업할 때 안 읽은 ${BK.al.alerts.length}건이며 보기만 됩니다.` : '')); box.append(d); return; }
-  if (APP && !APP.enabled()) {
-    const d = el('div', 'note', '알림을 모으려면 허용이 필요합니다. 폰에 뜨는 알림의 제목과 내용을 읽어 이 폰 안에만 저장합니다. 밖으로 보내지 않으며, "나중에 보기"를 누른 것만 내 구글 시트에 저장됩니다.'), w = el('div', 'row');
+  const ok = !APP || APP.agreed();
+  if (APP && !ok && ui.declined) { // 동의하지 않아도 읽을거리는 쓸 수 있다
+    const d = el('div', 'note', '알림은 모으지 않습니다. 읽을거리는 그대로 쓸 수 있습니다.'), w = el('div', 'row'), b = el('button', 'btn sub', '안내 다시 보기');
+    b.onclick = () => { ui.declined = false; ls.set('declined', ''); draw(); }; w.append(b); d.append(w); box.append(d);
+  } else if (APP && !ok) { // 권한을 묻기 전에 보여 주는 안내와 동의
+    const d = el('div', 'note'), u = el('ul', 'why'), w = el('div', 'row');
+    d.append(el('b', '', '알림을 모으기 전에 확인해 주세요'), el('p', '', '안본것은 다른 앱이 띄운 알림의 제목과 내용을 모아 저장합니다. 놓친 알림을 다시 보여 주고 본 것과 안 본 것을 나누기 위해서입니다. 앱을 닫았거나 쓰지 않을 때도 모읍니다.'));
+    for (const s of ['카톡 같은 대화나 은행 알림의 내용도 들어갈 수 있습니다.', '이 폰 안에만 저장하고, 개발자를 포함해 누구에게도 보내지 않습니다.', '"나중에 보기"나 "공유"를 누른 알림만 직접 고른 곳으로 나갑니다.', '앱마다 끌 수 있고, 폰 설정에서 언제든 그만둘 수 있습니다.']) u.append(el('li', '', s));
+    const a = el('button', 'btn', '동의하고 계속'), b = el('button', 'btn sub', '동의 안 함'), p = el('a', 'lk', '개인정보처리방침');
+    p.href = PRIVACY; p.target = '_blank'; p.rel = 'noopener noreferrer'; p.style.padding = '10px 0';
+    a.onclick = () => { APP.agree(); draw(); if (!APP.enabled()) APP.askAccess(); else APP.capture(); };
+    b.onclick = () => { ui.declined = true; ls.set('declined', '1'); draw(); };
+    w.append(a, b); d.append(u, w, p); box.append(d);
+  } else if (APP && !APP.enabled()) {
+    const d = el('div', 'note', '폰 설정에서 "안본것 알림"의 알림 접근을 켜면 알림을 모으기 시작합니다.'), w = el('div', 'row');
     const a = el('button', 'btn', '허용하러 가기'), b = el('button', 'btn sub', '스위치가 안 켜질 때'); a.onclick = () => APP.askAccess();
     b.onclick = () => { toast('앱 정보 오른쪽 위 ⋮ → 제한된 설정 허용'); setTimeout(() => APP.appInfo(), 1800); };
     w.append(a, b); d.append(w); box.append(d);
+  }
+  if (APP && ok && APP.enabled() && !ls.get('noRemind') && al.alerts.length) {
+    const r = JSON.parse(APP.remind());
+    if (r.on && !r.allowed) {
+      const d = el('div', 'note', `안 읽은 중요 알림이 남아 있으면 하루 한 번(${hm(r.at)}쯤) 알려 드릴까요? 앱 이름과 건수만 보입니다.`), w = el('div', 'row');
+      const a = el('button', 'btn', '받기'), b = el('button', 'btn sub', '안 받기'); a.onclick = () => APP.askNoti();
+      b.onclick = () => { ls.set('noRemind', '1'); APP.setRemind(false, r.at); draw(); toast('⚙ 설정에서 언제든 켤 수 있습니다'); };
+      w.append(a, b); d.append(w); box.append(d);
+    }
   }
   if (fresh) {
     const d = el('div', 'note', '새 버전이 준비됐습니다. '), b = el('button', 'btn', '새로고침'); b.onclick = () => location.reload(); d.append(b); box.append(d);
@@ -532,7 +581,7 @@ $('cfgBtn').onclick = () => {
   const l = Number(ls.get('lastBackup')) || 0;
   $('bkInfo').textContent = (BK ? '' : l ? `마지막 백업: ${new Date(l).toLocaleString('ko-KR')}. ` : '아직 백업한 적이 없습니다. ') + '백업 파일(HTML)은 인터넷 없이 브라우저로 열어 볼 수 있습니다. 비밀키는 들어가지 않습니다.' + (APP || BK ? '' : ' 알림은 폰 앱에서 만든 백업에만 들어갑니다.');
   $('bkAl').hidden = !APP; $('bkA').checked = ls.get('bkA') !== '0';
-  $('bkLoad').hidden = !!BK; $('cfgAlert').hidden = !APP; if (APP) drawRules();
+  $('bkLoad').hidden = !!BK; $('cfgAlert').hidden = !APP; if (APP) { drawRules(); drawRemind(); $('rBox').open = false; }
   $('rulesBox').open = false; $('cfg').showModal(); $('cfg').scrollTop = 0;
 };
 async function connect(url, token) {
@@ -562,7 +611,7 @@ $('cLink').onclick = async () => {
   try { if (APP) APP.copy(link); else await navigator.clipboard.writeText(link); $('cMsg').textContent = '복사했습니다. 비밀키가 들어 있으니 본인에게만 보내세요.'; }
   catch { $('cMsg').textContent = '복사하지 못했습니다.'; }
 };
-$('aPerm').onclick = () => APP.askAccess();
+$('aPerm').onclick = () => { if (APP.agreed()) return APP.askAccess(); ui.declined = false; ls.set('declined', ''); $('cfg').close(); draw(); scrollTo(0, 0); }; // 동의 전이면 안내부터
 $('cfg').addEventListener('close', () => { if (APP) onNative(); });
 $('sync').onclick = () => BK ? 0 : conf.url ? sync() : $('cfgBtn').click();
 

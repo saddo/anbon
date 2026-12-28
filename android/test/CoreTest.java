@@ -25,5 +25,8 @@ public class CoreTest {
     long m=post("c1","1",1,false);c.summaryRemoved("G",2,1000);c.removed("c1","G",12,def,1500);ok(g(m).read,"묶음째 밀어서 지움 → 안의 알림 읽음");
     long m2=post("c2","1",1,false);c.summaryRemoved("G",8,2000);c.removed("c2","G",12,def,2500);ok(!g(m2).read,"묶음을 앱이 없앰 → 안 읽음");
     long y=post("lc","1",1,false);c.removed("lc","g",10,def,1);ok(!g(y).read&&!g(y).active,"알림창 비우기: 안 읽음으로 남음");
-    long z=post("s","1",1,false);c.removed("s","g",18,def,1);ok(!g(z).read&&post("s","1",1,false)==z&&g(z).active,"다시 알림: 안 읽음 유지, 중복 없음");}
+    long z=post("s","1",1,false);c.removed("s","g",18,def,1);ok(!g(z).read&&post("s","1",1,false)==z&&g(z).active,"다시 알림: 안 읽음 유지, 중복 없음");  TimeZone kst=TimeZone.getTimeZone("Asia/Seoul"); long d0=1798383600000L; /* 2026-12-28 00:00 KST */
+  ok(Core.nextAt(d0+19*3600000L,1200,kst)==d0+20*3600000L&&Core.nextAt(d0+20*3600000L,1200,kst)==d0+44*3600000L,"다시 알림: 오늘 지났으면 내일");
+  Map<String,Integer> cnt=new LinkedHashMap<>(); cnt.put("Claude",3); cnt.put("사람인",2); ok(Core.summary(cnt).equals("Claude 3, 사람인 2"),"다시 알림 문구"); cnt.put("A",1); cnt.put("B",1); ok(Core.summary(cnt).equals("Claude 3, 사람인 2, A 1 외 1개 앱"),"앱이 많을 때");
+  }
 }
