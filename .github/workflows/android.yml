@@ -1,0 +1,50 @@
+name: 안드로이드 빌드
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: 도구 준비
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+          ls "$ANDROID_HOME/platforms/android-36/android.jar"
+          curl -fsSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "$(curl -fsSL https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256)  /tmp/gradle.zip" | sha256sum -c
+          unzip -q /tmp/gradle.zip -d /tmp
+      - name: 읽음 규칙 시험
+        working-directory: android
+        run: |
+          mkdir -p /tmp/t
+          "$JAVA_HOME/bin/javac" -encoding UTF-8 -d /tmp/t src/io/github/saddo/anbon/Core.java test/CoreTest.java
+          "$JAVA_HOME/bin/java" -cp /tmp/t io.github.saddo.anbon.CoreTest
+      - name: 앱 만들기 (AAB, APK)
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANBON_KEYSTORE_B64 }}
+          ANBON_KS_PASS: ${{ secrets.ANBON_KS_PASS }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then printf %s "$KEYSTORE" | base64 -d > anbon.keystore; else echo "::warning::서명 키가 없어 서명하지 않은 파일을 만듭니다"; fi
+          /tmp/gradle-8.13/bin/gradle --no-daemon bundleRelease assembleRelease
+          rm -f anbon.keystore
+      - name: 결과 확인
+        working-directory: android
+        run: |
+          mkdir -p dist
+          cp build/outputs/bundle/release/*.aab build/outputs/apk/release/*.apk dist/
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging dist/*.apk | grep -E "^package|targetSdk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/*.apk || true
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: anbon
+          path: android/dist/
+          if-no-files-found: error
