@@ -28,6 +28,7 @@ h1 small{font-size:13px;font-weight:400;color:var(--mute)}
 .sync{font-size:13px;color:var(--mute);text-align:right}
 .sync.bad{color:var(--bad)}
 .ib{min-width:44px;min-height:44px;border-radius:10px;font-size:20px;color:var(--mute)}
+.side{display:flex;flex-direction:column;flex:none}.ib svg{width:20px;height:20px;vertical-align:middle}
 .add{display:flex;gap:8px;margin-top:6px}
 input[type=text],input[type=search],input[type=url],input[type=password],textarea{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 .secret{-webkit-text-security:disc}
@@ -80,6 +81,8 @@ li.done .t{color:var(--mute);font-weight:400}
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:88vh;padding:18px;overflow:auto}
 dialog::backdrop{background:#0008}
 dialog h3{margin:0 0 12px;font-size:19px}
+.dh{position:sticky;top:-18px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-18px -18px 12px;padding:12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}.dh h3{margin:0}
+#rulesBox{margin-top:14px}#rulesBox>summary{padding:10px 0;min-height:44px;cursor:pointer}
 dialog h4{margin:22px 0 4px;font-size:16px}
 dialog p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 label{display:block;font-size:14px;margin:10px 0 4px}
@@ -90,7 +93,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 <body>
 <div class="wrap">
 <header>
-  <div class="top"><h1>안본것 <small>v0.2.4</small></h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
+  <div class="top"><h1>안본것 <small>v0.2.9</small></h1><button class="sync" id="sync"></button><button class="ib" id="cfgBtn" aria-label="설정">⚙</button></div>
   <form class="add" id="addForm"><input type="text" id="addIn" placeholder="링크나 메모 붙여넣기 #태그" aria-label="링크나 메모" autocomplete="off"><button class="btn">추가</button></form>
   <div class="kinds" id="kinds" hidden></div>
   <div class="seg" id="seg"></div>
@@ -111,9 +114,13 @@ label{display:block;font-size:14px;margin:10px 0 4px}
   <div class="end"><button class="btn bad" id="eDel">삭제</button><button class="btn sub" data-close>취소</button><button class="btn" id="eOk">저장</button></div>
 </dialog>
 
-<dialog id="cfg"><h3>설정</h3>
+<dialog id="cfg"><div class="dh"><h3>설정</h3><button class="btn sub" data-close>닫기</button></div>
+  <h4 style="margin-top:0">백업</h4>
+  <p id="bkInfo"></p>
+  <div id="bkAl" hidden><label class="opt"><input type="checkbox" id="bkA">안 읽은 알림도 넣기</label><p>은행·대화 알림의 내용이 파일에 그대로 들어갑니다. 파일을 여는 사람은 누구나 볼 수 있으니 다른 사람에게 보내지 마세요.</p></div>
+  <div class="row"><button class="btn" id="bkSave">백업 파일 저장</button><button class="btn sub" id="bkLoad">백업에서 복원</button></div>
   <div id="cfgServer">
-    <h4 style="margin-top:0">구글 시트 연결</h4>
+    <h4>구글 시트 연결</h4>
     <p>연결하면 폰과 PC에서 같은 목록을 봅니다. 연결하지 않아도 이 기기 안에서는 쓸 수 있습니다.</p>
     <label for="cU">웹 앱 주소 (또는 연결 링크)</label><input type="url" id="cU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <label for="cT">비밀키</label><input type="text" id="cT" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -122,15 +129,11 @@ label{display:block;font-size:14px;margin:10px 0 4px}
   </div>
   <div id="cfgAlert" hidden>
     <h4>알림</h4>
-    <p>알림은 이 폰 안에만 저장합니다. 읽은 알림은 7일, 안 읽은 알림은 30일 뒤 지웁니다.</p>
+    <p>알림은 이 폰 안에만 저장합니다. 안 읽은 알림은 읽을 때까지 지우지 않고, 읽은 알림은 7일 뒤 지웁니다.</p>
     <div class="row"><button class="btn sub" id="aPerm">알림 접근 설정</button></div>
-    <h4>앱별 규칙</h4><div id="rules"></div>
+    <details id="rulesBox"><summary><b id="rulesN">앱별 규칙</b></summary><div id="rules"></div></details>
   </div>
-  <h4>백업</h4>
-  <p id="bkInfo"></p>
-  <div class="row"><button class="btn" id="bkSave">백업 파일 저장</button><button class="btn sub" id="bkLoad">백업에서 복원</button></div>
   <input type="file" id="bkFile" accept=".html,.json,text/html,application/json" hidden>
-  <div class="end"><button class="btn sub" data-close>닫기</button></div>
 </dialog>
 
 <script type="application/json" id="backup"></script>
@@ -275,11 +278,11 @@ function drawSync() {
 
 /* ---------- 화면 ---------- */
 const ui = {view: 'todo', tag: '', q: '', kinds: {a: true, r: true}, open: new Set(), more: {}, full: new Set()};
-try { Object.assign(ui.kinds, JSON.parse(ls.get('kinds') || '{}')); } catch {}
+try { if (!BK) Object.assign(ui.kinds, JSON.parse(ls.get('kinds') || '{}')); } catch {}
 
 /* ---------- 알림 (안드로이드 앱에서만) ---------- */
-let al = {alerts: [], apps: []};
-const icons = {};
+let al = BK?.al ? {alerts: BK.al.alerts, apps: BK.al.apps} : {alerts: [], apps: []}; // 백업 파일에서는 보기만 한다
+const icons = {...BK?.al?.icons}, HAS = !!APP || !!BK?.al;
 const clock = t => { const d = new Date(t); return (t >= new Date().setHours(0, 0, 0, 0) ? '' : fmt(t) + ' ') + d.toTimeString().slice(0, 5); };
 const WHY = {8: '앱이 없앰', 9: '앱이 없앰', [-2]: '새 알림으로 바뀜', [-1]: '기록이 멈춘 사이 사라짐', 2: '지움', 3: '모두 지우기', 10: '알림창에서 비움', 11: '알림창에서 비움', 18: '다시 알림', 19: '시간 지남'};
 let opened = null; // 방금 눌러서 연 알림
@@ -337,11 +340,11 @@ async function later(a) {
 }
 function groupOf(pkg, list) {
   const li = el('li', 'g'), h = el('button', 'gh'), open = ui.open.has(pkg) || !!ui.q.trim(), un = list.filter(a => !a.read), gone = un.filter(a => !a.active).length;
-  if (!(pkg in icons)) icons[pkg] = APP.icon(pkg);
+  if (!(pkg in icons)) icons[pkg] = APP ? APP.icon(pkg) : '';
   if (icons[pkg]) { const im = el('img'); im.src = icons[pkg]; im.alt = ''; h.append(im); }
   const b = el('span', 'gb'), top = list[0];
   b.append(el('div', 'gt', `${top.label} ${list.length}`), el('div', 'm', [clock(top.at), top.title, top.text.split('\n')[0]].filter(Boolean).join(' · ')));
-  if (gone) b.append(el('div', 'm', `알림창에서 사라진 안 읽은 알림 ${gone}`));
+  if (gone && APP) b.append(el('div', 'm', `알림창에서 사라진 안 읽은 알림 ${gone}`));
   h.append(b, el('span', 'm', open ? '▾' : '▸')); h.setAttribute('aria-expanded', open);
   h.onclick = () => { ui.open.has(pkg) ? ui.open.delete(pkg) : ui.open.add(pkg); draw(); };
   li.append(h); if (!open) return li;
@@ -349,12 +352,12 @@ function groupOf(pkg, list) {
   for (const a of list.slice(0, max)) li.append(alertRow(a));
   const rule = al.apps.find(x => x.pkg === pkg), f = el('div', 'gf row');
     if (list.length > max) { const x = el('button', 'lk', `${list.length - max}개 더 보기`); x.onclick = () => { ui.more[pkg] = max + 50; draw(); }; f.append(x); }
-    if (un.length > 1) { const x = el('button', 'lk', `${un.length}개 모두 읽음`); x.onclick = () => readAlerts(un); f.append(x); }
-  if (rule) {
+    if (un.length > 1 && APP) { const x = el('button', 'lk', `${un.length}개 모두 읽음`); x.onclick = () => readAlerts(un); f.append(x); }
+  if (rule && APP) {
     const x = el('button', 'lk', rule.skip ? '이 앱 다시 기록' : '이 앱 끄기');
     x.onclick = () => { if (!rule.skip) return turnOff(pkg); rule.skip = false; saveRule(rule); draw(); }; f.append(x);
   }
-  li.append(f);
+  if (f.childNodes.length) li.append(f);
   return li;
 }
 function alertRow(a) {
@@ -362,16 +365,22 @@ function alertRow(a) {
   ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', a.read); ck.setAttribute('aria-label', '읽음: ' + name); ck.append(el('i', '', a.read ? '✓' : ''));
   ck.onclick = () => a.read ? setRead([a], false) : readAlerts([a]);
   const body = el('div', 'body'), tap = el('div', 'tap'), full = ui.full.has(a.id); // 제목·본문·시각 어디를 눌러도 앱이 열린다
-  tap.setAttribute('role', 'button'); tap.tabIndex = 0; tap.onclick = () => openAlert(a); tap.onkeydown = e => { if (e.key === 'Enter') openAlert(a); };
+  if (APP) { tap.setAttribute('role', 'button'); tap.tabIndex = 0; tap.onclick = () => openAlert(a); tap.onkeydown = e => { if (e.key === 'Enter') openAlert(a); }; }
+  else { tap.style.cursor = 'auto'; body.style.paddingLeft = '14px'; }
   tap.append(el('div', 't', name)); if (a.title && a.text) tap.append(el('div', 'n' + (full ? ' full' : ''), a.text));
-  tap.append(el('div', 'm', [clock(a.at), a.sub, a.active ? '' : WHY[a.reason] || ''].filter(Boolean).join(' · ')));
+  tap.append(el('div', 'm', [clock(a.at), a.sub, a.active ? '' : WHY[a.reason] || '', APP && a.link === false ? '앱 첫 화면만 열림' : ''].filter(Boolean).join(' · ')));
   const mo = el('button', 'lk mo', full ? '접기' : '더 보기'), lt = el('button', 'lk', '나중에 보기'); lt.onclick = () => later(a);
   mo.hidden = !full; mo.onclick = () => { full ? ui.full.delete(a.id) : ui.full.add(a.id); draw(); };
-  const r = el('div', 'row'); r.append(mo, lt); body.append(tap, r); d.append(ck, body); return d;
+  const r = el('div', 'row'); r.append(mo); if (APP) {
+    const sh = el('button', 'lk', '공유'); sh.onclick = () => shareText([a.title, a.text].filter(Boolean).join('\n'));
+    r.append(lt, sh); d.append(ck);
+    if (a.link === false) { const c = el('button', 'lk', '내용 복사'); c.onclick = () => { APP.copy([a.title, a.text].filter(Boolean).join('\n')); toast('복사했습니다. 앱에서 검색할 때 붙여넣으세요'); }; r.append(c); }
+  } body.append(tap, r); d.append(body); return d;
 }
 function drawRules() {
   const RULES = [['pin', '맨 위에 고정'], ['keep', '밀어서 지워도 안 읽음으로 두기'], ['appRead', '앱이 없앤 알림은 읽음으로 보기'], ['skip', '이 앱은 기록하지 않기']];
   const apps = [...al.apps].sort((a, b) => b.pin - a.pin || a.label.localeCompare(b.label)), sys = apps.filter(x => x.sys);
+  $('rulesN').textContent = `앱별 규칙 (${apps.length})`;
   $('rules').replaceChildren(...apps.filter(x => !x.sys).map(x => {
     const d = el('details'), on = () => RULES.filter(([k]) => x[k]).length, s = el('summary');
     const name = () => s.textContent = x.label + (on() ? ` · 규칙 ${on()}` : ''); name(); d.append(s);
@@ -399,13 +408,13 @@ function bucket(t) {
 function draw() {
   drawSync();
   const all = live(), todo = all.filter(i => !i.read), un = al.alerts.filter(a => !a.read).length;
-  const A = !!APP && ui.kinds.a, R = !APP || ui.kinds.r;
-  $('kinds').hidden = !APP;
-  if (APP) $('kinds').replaceChildren(...[['a', `알림 ${un}`], ['r', `읽을거리 ${todo.length}`]].map(([k, t]) => {
+  const A = HAS && ui.kinds.a, R = !HAS || ui.kinds.r;
+  $('kinds').hidden = !HAS;
+  if (HAS) $('kinds').replaceChildren(...[['a', `알림 ${un}`], ['r', `읽을거리 ${todo.length}`]].map(([k, t]) => {
     const b = el('button', '', (ui.kinds[k] ? '✓ ' : '') + t); b.type = 'button'; b.setAttribute('aria-pressed', ui.kinds[k]);
     b.onclick = () => { // 마지막 하나는 끄지 않는다
       if (ui.kinds[k] && !ui.kinds[k === 'a' ? 'r' : 'a']) return toast('하나는 켜 두어야 합니다');
-      ui.kinds[k] = !ui.kinds[k]; ls.set('kinds', JSON.stringify(ui.kinds)); draw();
+      ui.kinds[k] = !ui.kinds[k]; if (!BK) ls.set('kinds', JSON.stringify(ui.kinds)); draw();
     }; return b;
   }));
   const nTodo = (R ? todo.length : 0) + (A ? un : 0), nDone = (R ? all.length - todo.length : 0) + (A ? al.alerts.length - un : 0);
@@ -450,6 +459,13 @@ function draw() {
   for (const n of document.querySelectorAll('.a .n')) if (n.scrollHeight > n.clientHeight + 2) n.closest('.body').querySelector('.mo').hidden = false;
   drawNotice(all.length);
 }
+async function shareText(text) { // 고른 것 하나만 내보낸다
+  if (APP) return APP.share(text);
+  try {
+    if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) return await navigator.share({text});
+    await navigator.clipboard.writeText(text); toast('복사했습니다. 카톡 등에 붙여넣으세요');
+  } catch (e) { if (e.name !== 'AbortError') toast('공유하지 못했습니다'); }
+}
 function rowOf(i) {
   const li = el('li', i.read ? 'done' : ''), ck = el('button', 'ck'), box = el('i', '', i.read ? '✓' : '');
   const name = i.title || host(i.url) || '제목 없음';
@@ -465,7 +481,13 @@ function rowOf(i) {
   for (const g of i.tags) m.append(' ', el('b', '', '#' + g));
   body.append(t, m); if (i.note) body.append(el('div', 'n', i.note));
   const more = el('button', 'ib', '⋯'); more.setAttribute('aria-label', '수정: ' + name); more.onclick = () => openEdit(i.id);
-  li.append(ck, body, more); return li;
+  const side = el('div', 'side'); side.append(more);
+  if (!BK) {
+    const sh = el('button', 'ib sh'); sh.setAttribute('aria-label', '공유: ' + name);
+    sh.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>';
+    sh.onclick = () => shareText([i.title, i.url || i.note].filter(Boolean).join('\n')); side.append(sh); // 링크에 적어 둔 메모·태그는 보내지 않는다
+  }
+  li.append(ck, body, side); return li;
 }
 let tt = 0, fresh = false;
 function toast(msg, act, fn, ms) {
@@ -475,7 +497,7 @@ function toast(msg, act, fn, ms) {
 }
 function drawNotice(n) {
   const box = $('notice'); box.replaceChildren();
-  if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.'); box.append(d); return; }
+  if (BK) { const d = el('div', 'note', '백업 파일에서 보는 중입니다. 여기서 바꾼 내용을 서버에 넣으려면 새 백업 파일을 저장한 뒤 웹앱에서 복원하세요.' + (BK.al ? ` 알림은 백업할 때 안 읽은 ${BK.al.alerts.length}건이며 보기만 됩니다.` : '')); box.append(d); return; }
   if (APP && !APP.enabled()) {
     const d = el('div', 'note', '알림을 모으려면 허용이 필요합니다. 폰에 뜨는 알림의 제목과 내용을 읽어 이 폰 안에만 저장합니다. 밖으로 보내지 않으며, "나중에 보기"를 누른 것만 내 구글 시트에 저장됩니다.'), w = el('div', 'row');
     const a = el('button', 'btn', '허용하러 가기'), b = el('button', 'btn sub', '스위치가 안 켜질 때'); a.onclick = () => APP.askAccess();
@@ -508,9 +530,10 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.close
 $('cfgBtn').onclick = () => {
   $('cfgServer').hidden = !!BK; $('cU').value = conf.url || ''; $('cT').value = conf.token || ''; $('cMsg').textContent = '';
   const l = Number(ls.get('lastBackup')) || 0;
-  $('bkInfo').textContent = (BK ? '' : l ? `마지막 백업: ${new Date(l).toLocaleString('ko-KR')}. ` : '아직 백업한 적이 없습니다. ') + '백업 파일(HTML)은 인터넷 없이 브라우저로 열어 볼 수 있습니다. 비밀키는 들어가지 않습니다.';
+  $('bkInfo').textContent = (BK ? '' : l ? `마지막 백업: ${new Date(l).toLocaleString('ko-KR')}. ` : '아직 백업한 적이 없습니다. ') + '백업 파일(HTML)은 인터넷 없이 브라우저로 열어 볼 수 있습니다. 비밀키는 들어가지 않습니다.' + (APP || BK ? '' : ' 알림은 폰 앱에서 만든 백업에만 들어갑니다.');
+  $('bkAl').hidden = !APP; $('bkA').checked = ls.get('bkA') !== '0';
   $('bkLoad').hidden = !!BK; $('cfgAlert').hidden = !APP; if (APP) drawRules();
-  $('cfg').showModal();
+  $('rulesBox').open = false; $('cfg').showModal(); $('cfg').scrollTop = 0;
 };
 async function connect(url, token) {
   url = url.trim(); token = token.trim();
@@ -545,9 +568,20 @@ $('sync').onclick = () => BK ? 0 : conf.url ? sync() : $('cfgBtn').click();
 
 /* ---------- 백업·복원 ---------- */
 const plain = () => [...items.values()].map(({dirty, rev, add, ...i}) => i);
+$('bkA').onchange = e => ls.set('bkA', e.target.checked ? '1' : '0');
+let bkN = 0; // 마지막으로 만든 백업에 든 알림 수
+function alertCopy() { // 백업에 넣을 안 읽은 알림
+  if (BK) return BK.al;
+  if (!APP || ls.get('bkA') === '0') return undefined;
+  al = JSON.parse(APP.state());
+  const alerts = al.alerts.filter(a => !a.read).map(({key, link, ...a}) => a), pk = new Set(alerts.map(a => a.pkg)), ic = {};
+  for (const p of pk) ic[p] = icons[p] ?? (icons[p] = APP.icon(p));
+  return {alerts, apps: al.apps.filter(x => pk.has(x.pkg)), icons: ic};
+}
 async function backup() {
   const src = BK ? '<!DOCTYPE html>\n' + PRISTINE : await fetch('./index.html').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(() => '<!DOCTYPE html>\n' + PRISTINE);
-  const now = new Date(), data = JSON.stringify({app: 'anbon', id: newId(), at: now.getTime(), items: plain()}).replace(/</g, '\\u003c');
+  const now = new Date(), copy = alertCopy(); bkN = copy ? copy.alerts.length : 0;
+  const data = JSON.stringify({app: 'anbon', id: newId(), at: now.getTime(), items: plain(), al: copy}).replace(/</g, '\\u003c');
   const html = src.replace(/(<script type="application\/json" id="backup">)[\s\S]*?(<\/script>)/, (_, a, b) => a + data + b)
     .replace(/<link rel="(manifest|icon)"[^>]*>\n?/g, '');
   const p = n => String(n).padStart(2, '0');
@@ -559,7 +593,7 @@ async function backup() {
 }
 function backupDone() {
   if (!BK) ls.set('lastBackup', Date.now());
-  draw(); toast('백업 파일을 저장했습니다');
+  draw(); toast('백업 파일을 저장했습니다' + (bkN ? `. 안 읽은 알림 ${bkN}건 포함` : ''));
 }
 $('bkSave').onclick = async () => { await backup(); $('cfg').close(); };
 $('bkLoad').onclick = () => $('bkFile').click();

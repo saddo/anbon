@@ -1,0 +1,58 @@
+// 플레이 제출용 AAB 빌드. 버전은 AndroidManifest.xml 한 곳에서만 고친다.
+plugins { id 'com.android.application' version '8.13.0' }
+
+def source = file('AndroidManifest.xml').getText('UTF-8')
+def pick = { String name -> (source =~ /android:${name}="([^"]+)"/)[0][1] }
+
+// 화면 파일은 웹앱과 함께 쓴다 (저장소에서는 맨 위 폴더, 작업 폴더에서는 web 폴더)
+def web = file('../index.html').exists() ? file('..') : file('../web')
+def gen = file('build/gen')
+new File(gen, 'assets').mkdirs()
+['index.html', 'icon-192.png'].each { new File(gen, "assets/${it}").bytes = new File(web, it).bytes }
+
+// 패키지 이름과 버전은 아래 android 칸에서 정하므로 뺀 사본을 쓴다
+new File(gen, 'AndroidManifest.xml').setText(source
+    .replaceAll(/\s+package="[^"]*"/, '')
+    .replaceAll(/\s+android:version(Code|Name)="[^"]*"/, '')
+    .replaceAll(/<uses-sdk[^>]*\/>/, ''), 'UTF-8')
+
+def pass = System.getenv('ANBON_KS_PASS')
+def key = file('anbon.keystore')
+def signed = pass && key.exists()
+
+android {
+    namespace 'io.github.saddo.anbon'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.saddo.anbon'
+        minSdk 26
+        targetSdk pick('targetSdkVersion') as Integer
+        versionCode pick('versionCode') as Integer
+        versionName pick('versionName')
+    }
+    sourceSets.main {
+        manifest.srcFile new File(gen, 'AndroidManifest.xml')
+        java.srcDirs = ['src']
+        res.srcDirs = ['res']
+        assets.srcDirs = [new File(gen, 'assets')]
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    signingConfigs {
+        if (signed) release {
+            storeFile key
+            storePassword pass
+            keyAlias 'anbon'
+            keyPassword pass
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signed) signingConfig signingConfigs.release
+        }
+    }
+    lint { checkReleaseBuilds false }
+}
